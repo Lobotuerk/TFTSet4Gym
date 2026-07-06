@@ -1,8 +1,7 @@
 import math
 from . import stats as stats
 from . import items as items
-
-coordinates = [[None] * 7 for _ in range(8)]
+from .combat_state import get_state
 
 
 def action(champion):
@@ -65,7 +64,7 @@ def find_next_ranged_move(champion):
     neighbors = []
 
     for n in neighbors_original:
-        cell = coordinates[n[0]][n[1]]
+        cell = get_state().coordinates[n[0]][n[1]]
         if not (cell and cell is not champion.target):
             neighbors.append(n)
 
@@ -81,7 +80,7 @@ def find_next_ranged_move(champion):
         return None
 
 
-# finds the shortest path from a champion's location to some target coordinates
+# finds the shortest path from a champion's location to some target get_state().coordinates
 # the algorithm is not perfect
 # find the neighbors of the current tile under review,
 # sort them by distance to the target and follow the closest tile until at target.
@@ -108,7 +107,7 @@ def find_path(champion, target_y, target_x, use_second=False, secondary_result=[
         neighbors = []
         # add into the neighbor -list if the tile is not visited, it's free or it contains the campion's target
         for n in neighbors_original:
-            cell = coordinates[n[0]][n[1]]
+            cell = get_state().coordinates[n[0]][n[1]]
             if not (cell and cell is not champion.target) or n in visited:
                 neighbors.append(n)
 
@@ -176,7 +175,7 @@ def find_target(c):
 
     # roll through everyone
     # find the closest one
-    for y in coordinates:
+    for y in get_state().coordinates:
         for x in y:
             if x is not None and x.team is not c.team and x.champion and getattr(x, 'health', 0) > 0:
                 x_coords = to_cube_coords(x)
@@ -197,7 +196,7 @@ def find_target(c):
 
 # find enemies and sort them by distance
 def find_enemies(champion):
-    c = coordinates
+    c = get_state().coordinates
     enemies = []
     for i, a_line in enumerate(c):
         for j, col in enumerate(a_line):
@@ -212,7 +211,7 @@ def find_enemies(champion):
 # find enemies in x distance of a coordinate
 def enemies_in_distance(champion, target_y, target_x, radius):
     enemies_within = []
-    c = coordinates
+    c = get_state().coordinates
     for i, line in enumerate(c):
         for j, col in enumerate(line):
             cell = c[i][j]
@@ -228,7 +227,7 @@ def enemies_in_distance(champion, target_y, target_x, radius):
 # find hexes that are within a certain distance
 def hexes_in_distance(target_y, target_x, radius, allow_outside_map=False):
     hexes_within = []
-    c = coordinates
+    c = get_state().coordinates
     for i in range(-100, 100):
         for j in range(-100, 100):
             if allow_outside_map or (i >= 0 and i <= 7 and j >= 0 and j <= 6):
@@ -361,7 +360,7 @@ def rectangle_from_champion_to_wall_behind_target(champion, width, target_y, tar
             hexes.append(line({'y': champion.y, 'x': champion.x + i}, {'y': target_y, 'x': target_x + i}))
         if direction == 'diagonal':
             j = 0
-            # hexagonal coordinates are absolute aids
+            # hexagonal get_state().coordinates are absolute aids
             if i == 1:
                 if champion.y % 2 == 1:
                     if target_x > champion.x:
@@ -405,7 +404,7 @@ def leap_to_back_line(champion, data):
     target_hex_index = 0
     while target_hex_index < len(target_hex):
         # do the actual leaping
-        if target_hex and not coordinates[target_hex[target_hex_index][0]][target_hex[target_hex_index][1]]:
+        if target_hex and not get_state().coordinates[target_hex[target_hex_index][0]][target_hex[target_hex_index][1]]:
             champion.print(' leaps')
             champion.move(target_hex[target_hex_index][0], target_hex[target_hex_index][1], True)
             champion.clear_que_idle()

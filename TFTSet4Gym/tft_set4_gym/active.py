@@ -164,7 +164,7 @@ def warwick(champion, target):
             # howling
             """ 
             target_neighbors = field.find_neighbors(target.y, target.x)
-            coords = field.coordinates
+            coords = get_state().coordinates
             for t in target_neighbors:
                 c = coords[t[0]][t[1]]
                 if(c and c.team != champion.team and c.champion):

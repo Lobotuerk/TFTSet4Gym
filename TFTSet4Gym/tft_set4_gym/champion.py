@@ -48,10 +48,10 @@ class champion:
             self.AD = AD[name]
         elif name == 'galio':
             self.health = HEALTH[name][stars] + HEALTH[name][stars] * config.GALIO_MULTIPLIER * \
-                          origin_class.cultist_stars[team]
+                          get_state().cultist_stars[team]
             self.max_health = HEALTH[name][stars] + HEALTH[name][stars] * config.GALIO_MULTIPLIER * \
-                              origin_class.cultist_stars[team]
-            self.AD = AD[name][stars] + AD[name][stars] * config.GALIO_MULTIPLIER * origin_class.cultist_stars[team]
+                              get_state().cultist_stars[team]
+            self.AD = AD[name][stars] + AD[name][stars] * config.GALIO_MULTIPLIER * get_state().cultist_stars[team]
         elif name == 'aphelios_turret':
             self.health = 1
             self.max_health = 1
@@ -128,7 +128,7 @@ class champion:
 
         self.will_revive = [[None], [None]]  # consists of [[zilean_champion], [GA]]
 
-        field.coordinates[y][x] = self
+        get_state().coordinates[y][x] = self
 
         self.idle = True
         self.ability_active = False
@@ -335,10 +335,10 @@ class champion:
             else:
                 self.print(' moves from ({} , {})   to   ({} , {})        '.format(self.y, self.x, y, x))
 
-            field.coordinates[self.y][self.x] = None
+            get_state().coordinates[self.y][self.x] = None
             self.x = x
             self.y = y
-            field.coordinates[y][x] = self
+            get_state().coordinates[y][x] = self
             self.idle = False
             self.add_que('clear_idle', self.movement_delay)
 
@@ -730,7 +730,7 @@ def change_stat(a_champion, action, length, function, stat, value, data):
         if not ('quicksilver' in a_champion.items and MILLIS() <= item_stats.item_change_length['quicksilver'] and
                 value and (stat == 'stunned' or stat == 'disarmed' or stat == 'blinded')):
             if not ('rapid_firecannon' in a_champion.items and value and stat == 'blinded'):
-                if not (a_champion.name == 'galio' and (MILLIS() - origin_class.galio_spawn_time[a_champion.team] <=
+                if not (a_champion.name == 'galio' and (MILLIS() - get_state().galio_spawn_time[a_champion.team] <=
                                                         origin_class_stats.cc_immune['cultist'])
                         and (stat == 'stunned' or stat == 'disarmed' or stat == 'blinded')):
                     end_value = value
@@ -764,34 +764,7 @@ def change_stat(a_champion, action, length, function, stat, value, data):
 
 def reset_global_variables():
     combat_reset()
-
     get_state().reset()
-
-    field.coordinates = [[None] * 7 for _ in range(8)]
-
-    items.bramble_vest_list = []
-    items.deathblade_list = []
-    items.frozen_heart_list = []
-    items.gargoyle_stoneplate_list = []
-    items.hextech_gunblade_list = []
-    items.ionic_spark_list = []
-    items.last_whisper_list = []
-    items.statikk_shiv_list = []
-    items.titans_resolve_list = []
-
-    origin_class.cultist_stars = {'blue': 0, 'red': 0}
-    origin_class.total_health_teams = {'blue': 0, 'red': 0}
-    origin_class.galio_spawn_time = {'blue': 0, 'red': 0}
-
-    for o in origin_class.amounts:
-        origin_class.amounts[o] = {'blue': 0, 'red': 0}
-
-    origin_class.divine_attack_list = []
-    origin_class.divine_list = []
-    origin_class.elderwood_list = {'blue': 0, 'red': 0}
-    origin_class.spirit_list = []
-    origin_class.duelist_helper_list = []
-    origin_class.shade_helper_list = []
 
 
 def survive_combat(player, champ_list):

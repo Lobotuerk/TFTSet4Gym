@@ -1,4 +1,5 @@
 import math
+import copy
 import time
 import numpy as np
 import random
@@ -174,9 +175,9 @@ class Player:
         # Boolean for fought this round or not
         self.combat = False
         # List of team compositions
-        self.team_composition = origin_class.game_compositions[self.player_num]
+        self.team_composition = copy.deepcopy(origin_class.team_traits)
         # List of tiers of each trait.
-        self.team_tiers = origin_class.game_comp_tiers[self.player_num]
+        self.team_tiers = copy.deepcopy(origin_class.team_traits)
 
         # An array to record match history
         self.match_history = []
@@ -1425,7 +1426,6 @@ class Player:
                 if counter >= len(tiers[trait]):
                     break
             self.team_tiers[trait] = counter
-        origin_class.game_comp_tiers[self.player_num] = self.team_tiers
 
     """
     Description - Method for keeping track of which units are golden

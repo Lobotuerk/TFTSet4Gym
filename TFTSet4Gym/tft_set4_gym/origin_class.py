@@ -2,6 +2,7 @@ from . import config as config
 from . import origin_class_stats as origin_class_stats
 from . import field, item_stats, items, champion_functions
 from . import stats as stats
+from .combat_state import get_state
 import random
 import time
 
@@ -9,39 +10,6 @@ import time
 # loads of similar functions
 
 starting_time = time.time_ns()
-
-cultist_stars = {'blue': 0, 'red': 0}  # chosen's stars counts as double
-total_health_teams = {'blue': 0, 'red': 0}
-galio_spawn_time = {'blue': 0, 'red': 0}
-
-amounts = {
-    'cultist': {'blue': 0, 'red': 0},           # 0  in champion.py: champion object, champion.champion_functions.py
-    'divine': {'blue': 0, 'red': 0},            # 1  in champion.py: spell(), champion_functions.py: attack()
-    'dusk': {'blue': 0, 'red': 0},              # 2  in origin_class.py: total_origin_class()
-    'elderwood': {'blue': 0, 'red': 0},         # 3  in champion.py: main()
-    'enlightened': {'blue': 0, 'red': 0},       # 4  in origin_class.py: total_origin_class()
-    'exile': {'blue': 0, 'red': 0},             # 5  in origin_class.py: total_origin_class()
-    'ninja': {'blue': 0, 'red': 0},             # 6  in origin_class.py: total_origin_class()
-    'spirit': {'blue': 0, 'red': 0},            # 7  in ability.py: default_ability_calls()
-    'the_boss': {'blue': 0, 'red': 0},          # 8  in champion.py: spell(), champion_functions.py: attack()
-    'warlord': {'blue': 0, 'red': 0},           # 9  in origin_class.py: total_origin_class()
-    'adept': {'blue': 0, 'red': 0},             # 10 in origin_class.py: total_origin_class()
-    'assassin': {'blue': 0, 'red': 0},          # 11 in origin_class.py: total_origin_class()
-    'brawler': {'blue': 0, 'red': 0},           # 12 in origin_class.py: total_origin_class()
-    'dazzler': {'blue': 0, 'red': 0},           # 13 in champion.py: clear_que_dazzler(), spell()
-    'duelist': {'blue': 0, 'red': 0},           # 14 in origin_class.py: total_origin_class(), champion.py: attack()
-    'emperor': {'blue': 0, 'red': 0},           # 15 in origin_class.py: total_origin_class()
-    'hunter': {'blue': 0, 'red': 0},            # 16 in champion.py: main()
-    'keeper': {'blue': 0, 'red': 0},            # 17 in origin_class.py: total_origin_class()
-    'mage': {'blue': 0, 'red': 0},              # 18 in origin_class.py: total_origin_class(), champion.py: ability()
-    'mystic': {'blue': 0, 'red': 0},            # 19 in origin_class.py: total_origin_class()
-    'shade': {'blue': 0, 'red': 0},             # 20 in origin_class.py: total_origin_class()
-    'sharpshooter': {'blue': 0, 'red': 0},      # 21 in champion_functions.py: attack(), champion.py: spell()
-    'vanguard': {'blue': 0, 'red': 0},          # 22 in origin_class.py: total_origin_class()
-    'fortune': {'blue': 0, 'red': 0},           # 23 in player
-    'moonlight': {'blue': 0, 'red': 0},         # 24 in origin_class.py: My own implementation
-    'tormented': {'blue': 0, 'red': 0}
-}
 
 team_traits = {
     'cultist': 0,
@@ -72,17 +40,11 @@ team_traits = {
     'tormented': 0
 }
 
-# Number of each class
-game_compositions = [team_traits.copy() for _ in range(config.NUM_PLAYERS)]
-
-# Tier rank
-game_comp_tiers = [team_traits.copy() for _ in range(config.NUM_PLAYERS)]
-
 
 def chosen(champion, value):
     if value:
         if champion.team:
-            amounts[value][champion.team] += 1
+            get_state().amounts[value][champion.team] += 1
             stat_change = list(filter(lambda x: x['champion'] == champion.name, origin_class_stats.chosen))[0]
             if stat_change['stat'] == 'maxmana':
                 items.change_stat(champion, stat_change['stat'],
@@ -95,20 +57,18 @@ def chosen(champion, value):
 
 
 def total_health(blue, red):
-    global total_health_teams
     for b in blue:
-        total_health_teams['blue'] += b.health
+        get_state().total_health_teams['blue'] += b.health
     for r in red:
-        total_health_teams['red'] += r.health
+        get_state().total_health_teams['red'] += r.health
 
 
 def get_origin_class_tier(team, trait):
     try:
-        amount = amounts[trait][team]
+        amount = get_state().amounts[trait][team]
         amount_limits = origin_class_stats.tiers[trait]
 
         if trait != 'ninja':
-            # Not useless because oftentimes, the first is 0 and the second is the tier number.
             if amount < amount_limits[0]:
                 return 0
             if amount >= amount_limits[-1]:
@@ -126,9 +86,8 @@ def get_origin_class_tier(team, trait):
         return 0
 
 
-# calculate the amount of traits per team and mark them to the 'amounts' -dict
 def total_origin_class(blue_champion, red_champion):
-    traits = list(amounts.keys())
+    traits = list(get_state().amounts.keys())
 
     blue_team = blue_champion.own_team()
     red_team = red_champion.own_team()
@@ -136,24 +95,24 @@ def total_origin_class(blue_champion, red_champion):
 
     counted = []
 
-    for team in [blue_team, red_team]:  # team layer
-        for c in team:                 # champions in teams
-            for t in traits:           # traits
+    for team in [blue_team, red_team]:
+        for c in team:
+            for t in traits:
                 if t in champion_data[c.name] and not [team, t, c.name] in counted:
-                    amounts[t][c.team] += 1
+                    get_state().amounts[t][c.team] += 1
                     counted.append([team, t, c.name])
 
     for t in traits:
         if t in origin_class_stats.initiate_traits:
-            eval(t)(blue_team, red_team)  # origin_class_stats.py: initiate_traits
+            eval(t)(blue_team, red_team)
 
     calculate_cultist_stars(blue_team, red_team)
 
 
 def team_origin_class(player):
     team = player.board
-    for trait in game_compositions[player.player_num]:
-        game_compositions[player.player_num][trait] = 0
+    for trait in player.team_composition:
+        player.team_composition[trait] = 0
     unique_champions = []
     for x in range(0, 7):
         for y in range(0, 4):
@@ -161,8 +120,8 @@ def team_origin_class(player):
                 if team[x][y].name not in unique_champions:
                     unique_champions.append(team[x][y].name)
                     for trait in team[x][y].origin:
-                        game_compositions[player.player_num][trait] += 1
-    return game_compositions[player.player_num]
+                        player.team_composition[trait] += 1
+    return player.team_composition
 
 
 def is_trait(champion, trait):
@@ -180,21 +139,19 @@ def calculate_cultist_stars(blue, red):
     for t in teams:
         for c in eval(t):
             if is_trait(c, 'cultist'):
-                cultist_stars[t] += c.stars
+                get_state().cultist_stars[t] += c.stars
                 if c.chosen == 'cultist':
-                    cultist_stars[t] += 1
+                    get_state().cultist_stars[t] += 1
 
 
 def cultist(champion, team):
     galio_stars = get_origin_class_tier(team, 'cultist')
-    galio_spawn_time[team] = champion_functions.MILLIS()
-    # find the spawn point
-    # which free hex has the lowest total distance to all enemy units
+    get_state().galio_spawn_time[team] = champion_functions.MILLIS()
     enemies = champion.enemy_team()
 
     all_hexes = field.hexes_in_distance(0, 0, 20)
     current_spawn_hex = [[], 9999]
-    coords = field.coordinates
+    coords = get_state().coordinates
 
     for h in all_hexes:
         total_distance = 0
@@ -208,10 +165,8 @@ def cultist(champion, team):
     current_spawn_hex = current_spawn_hex[0]
 
     galio = champion.spawn('galio', galio_stars, current_spawn_hex[0], current_spawn_hex[1], team=team)
-    # galio.print(' spawns')
     entry_range = stats.ABILITY_SECONDARY_RADIUS['galio'][galio.stars]
 
-    # entry ability
     enemies_in_range = field.enemies_in_distance(galio, galio.y, galio.x, entry_range)
     for e in enemies_in_range:
         galio.spell(e, stats.ABILITY_SECONDARY_DMG['galio'][galio.stars])
@@ -235,30 +190,26 @@ def cultist_helper(champion, damage, target):
         champion.spell(t, damage)
 
 
-divine_attack_list = []  # [champion, attack_amount]
-divine_list = []  # champion, champion, champion
-
-
 def divine(champion, target, attack):
 
     # counting the x attacks for ascending
     if is_trait(champion, 'divine') and get_origin_class_tier(champion.team, 'divine') > 0 \
-            and not champion in divine_list:
+            and not champion in get_state().divine_list:
         if attack:
             divine_tier = get_origin_class_tier(champion.team, 'divine')
 
-            if len(list(filter(lambda x: x[0] == champion, divine_attack_list))) == 0:
-                divine_attack_list.append([champion, 1])
+            if len(list(filter(lambda x: x[0] == champion, get_state().divine_attack_list))) == 0:
+                get_state().divine_attack_list.append([champion, 1])
             else:
-                for i, d in enumerate(divine_attack_list):
+                for i, d in enumerate(get_state().divine_attack_list):
                     if d[0] == champion:
-                        divine_attack_list[i][1] += 1
+                        get_state().divine_attack_list[i][1] += 1
 
-                        if divine_attack_list[i][1] == origin_class_stats.threshold['divine']:
+                        if get_state().divine_attack_list[i][1] == origin_class_stats.threshold['divine']:
                             divine_helper(champion, divine_tier)
 
     # following target hp (directed here from spells and attacks)
-    if is_trait(target, 'divine') and get_origin_class_tier(target.team, 'divine') > 0 and not target in divine_list:
+    if is_trait(target, 'divine') and get_origin_class_tier(target.team, 'divine') > 0 and not target in get_state().divine_list:
         divine_tier = get_origin_class_tier(target.team, 'divine')
         if(target.health / target.max_health < 0.5):
             divine_helper(target, divine_tier)
@@ -266,7 +217,7 @@ def divine(champion, target, attack):
 
 # ascend champion
 def divine_helper(champion, divine_tier):
-    divine_list.append(champion)
+    get_state().divine_list.append(champion)
     champion.print(' ascends for {} seconds [divine]'.format(origin_class_stats.length['divine'][divine_tier] / 1000))
 
     items.change_stat(champion, 'stunned', False, 'divine')
@@ -295,22 +246,19 @@ def dusk(blue_team, red_team):
                     items.change_stat(c, 'SP', c.SP + origin_class_stats.SP['dusk'][tier], 'dusk')
 
 
-elderwood_list = {'blue': 0, 'red': 0}
-
-
 def elderwood(blue_team, red_team):
 
     teams = {'blue': blue_team, 'red': red_team}
     for t in ['blue', 'red']:
         tier = get_origin_class_tier(t, 'elderwood')
-        if tier > 0 and elderwood_list[t] < 5:
+        if tier > 0 and get_state().elderwood_list[t] < 5:
             for c in teams[t]:
                 if is_trait(c, 'elderwood'):
                     items.change_stat(c, 'AD', c.AD + origin_class_stats.AD['elderwood'][tier], 'elderwood')
                     items.change_stat(c, 'SP', c.SP + origin_class_stats.SP['elderwood'][tier], 'elderwood')
                     items.change_stat(c, 'MR', c.MR + origin_class_stats.MR['elderwood'][tier], 'elderwood')
                     items.change_stat(c, 'armor', c.armor + origin_class_stats.armor['elderwood'][tier], 'elderwood')
-            elderwood_list[t] += 1
+            get_state().elderwood_list[t] += 1
 
 
 def enlightened(blue_team, red_team):
@@ -327,7 +275,7 @@ def enlightened(blue_team, red_team):
 def exile(blue_team, red_team):
     teams = {'blue': blue_team, 'red': red_team}
 
-    coords = field.coordinates
+    coords = get_state().coordinates
     for t in ['blue', 'red']:
         tier = get_origin_class_tier(t, 'exile')
         if tier > 0:
@@ -367,22 +315,21 @@ def ninja(blue_team, red_team):
                     items.change_stat(c, 'SP', c.SP + origin_class_stats.SP['ninja'][tier], 'ninja')
 
 
-spirit_list = [] # champion, champion, champion (the ones who have casted)
 def spirit(champion):
     tier = get_origin_class_tier(champion.team, 'spirit')
-    if(tier > 0 and champion not in spirit_list):
+    if(tier > 0 and champion not in get_state().spirit_list):
         multiplier = origin_class_stats.AS['spirit'][tier]
         own_team = champion.own_team()
         for o in own_team:
             items.change_stat(o, 'AS', o.AS * (champion.maxmana * multiplier / 100 + 1))
-        spirit_list.append(champion)
+        get_state().spirit_list.append(champion)
 
 
 def the_boss(champion):
     champion.done_situps = True
 
     own_team = champion.own_team()
-    coords = field.coordinates
+    coords = get_state().coordinates
     if len(own_team) > 1:
         # set champion.champion = False
         # free the hex he's at
@@ -404,7 +351,7 @@ def the_boss(champion):
 
 # do sit-ups and return when needed
 def the_boss_helper(champion):
-    coords = field.coordinates
+    coords = get_state().coordinates
 
     if len(champion.own_team()) > 1:
         champion.print(' sit-up')
@@ -497,7 +444,7 @@ def assassin(blue_team, red_team):
 
                 items.change_stat(c, 'champion', False, '  assassin')
                 items.change_stat(c, 'stunned', True, '  assassin')
-                field.coordinates[c.y][c.x] = None
+                get_state().coordinates[c.y][c.x] = None
                 # allows the units to "swap" places instead of treating the hex as taken
 
                 c.add_que('execute_function', config.LEAP_DELAY, [field.leap_to_back_line, {'trait': '  assassin'}])
@@ -551,16 +498,12 @@ def duelist(blue_team, red_team):
                                       c.movement_delay * origin_class_stats.movement_delay['duelist'], 'duelist')
 
 
-# AS changes
-duelist_helper_list = []  # [champion, stacks]
-
-
 def duelist_helper(champion):
 
     tier = get_origin_class_tier(champion.team, 'duelist')
     stacks = -1
     if tier > 0:
-        _dh_list = duelist_helper_list
+        _dh_list = get_state().duelist_helper_list
         if len(list(filter(lambda x: x[0] == champion, _dh_list))) == 0:
             _dh_list.append([champion, 1])
             stacks = 1
@@ -614,7 +557,7 @@ def hunter(team):
 
 def keeper(blue_team, red_team):
     teams = {'blue': blue_team, 'red': red_team}
-    coords = field.coordinates
+    coords = get_state().coordinates
 
     for t in ['blue', 'red']:
         tier = get_origin_class_tier(t, 'keeper')
@@ -689,13 +632,10 @@ def shade(blue_team, red_team):
 
                 items.change_stat(c, 'champion', False, '  shade')
                 items.change_stat(c, 'stunned', True, '  shade')
-                field.coordinates[c.y][c.x] = None
+                get_state().coordinates[c.y][c.x] = None
                 # allows the units to "swap" places instead of treating the hex as taken
 
                 c.add_que('execute_function', config.LEAP_DELAY, [field.leap_to_back_line, {'trait': '  shade'}])
-
-
-shade_helper_list = []  # [champion, attacks]
 
 
 def shade_helper(champion):
@@ -703,7 +643,7 @@ def shade_helper(champion):
 
     tier = get_origin_class_tier(champion.team, 'shade')
     if tier > 0:
-        _sh_list = shade_helper_list
+        _sh_list = get_state().shade_helper_list
         attacks = 1
         if len(list(filter(lambda x: x[0] == champion, _sh_list))) == 0:
             _sh_list.append([champion, 1])

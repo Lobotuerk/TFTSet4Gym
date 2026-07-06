@@ -2,6 +2,7 @@ from . import field, item_stats
 from . import champion_functions as champion_functions
 from . import stats as stats
 from . import origin_class as origin_class
+from .combat_state import get_state
 import random
 
 # ALL FUNCTIONS REGARDING ITEMS ARE HERE
@@ -56,18 +57,17 @@ def blue_buff(champion):
         change_stat(champion, 'mana', 20)
 
 
-bramble_vest_list = []
 def bramble_vest(champion):
     millis = champion_functions.MILLIS()
 
     if('bramble_vest' in champion.items):
         item_amount = len(list(filter(lambda x: x == 'bramble_vest', champion.items)))
 
-        last_activation = list(filter(lambda x: x[0] == champion, bramble_vest_list))
+        last_activation = list(filter(lambda x: x[0] == champion, get_state().bramble_vest_list))
         last_activation = sorted(last_activation, key=lambda x: x[1], reverse=True)
         if(len(last_activation) == 0 or (millis - last_activation[0][1]) > item_stats.cooldown['bramble_vest']):
         
-            bramble_vest_list.append([champion, millis])
+            get_state().bramble_vest_list.append([champion, millis])
             neighboring_enemies = field.enemies_in_distance(champion, champion.y, champion.x, 1)
             for i in range(0, item_amount):
                 for n in neighboring_enemies:
@@ -78,7 +78,7 @@ def chalice_of_power(champion):
     units = champion.own_team() + champion.enemy_team()
     holders = list(filter(lambda x: 'chalice_of_power' in x.items, units))
 
-    coords = field.coordinates
+    coords = get_state().coordinates
     for holder in holders:
         item_amount = len(list(filter(lambda x: x == 'chalice_of_power', holder.items)))
 
@@ -94,35 +94,33 @@ def chalice_of_power(champion):
 
 #adding stack whenever dealing damage to a target
 #at the same time checking if any of the old stacked enemies are dead. if so, add x AD
-deathblade_list = []
 def deathblade(champion, target):
     if('deathblade' in champion.items):
         item_amount = len(list(filter(lambda x: x == 'deathblade', champion.items)))
 
-        old_list = list(filter(lambda x: x[0] == champion, deathblade_list))
+        old_list = list(filter(lambda x: x[0] == champion, get_state().deathblade_list))
         for t in old_list:
             if(t[1].health <= 0):
                 change_stat(champion, 'AD', champion.AD + item_stats.AD['deathblade'] * item_amount)
-                deathblade_list.remove([champion, t[1]])
+                get_state().deathblade_list.remove([champion, t[1]])
 
-        if([champion, target] not in deathblade_list):
-            deathblade_list.append([champion, target])
+        if([champion, target] not in get_state().deathblade_list):
+            get_state().deathblade_list.append([champion, target])
 
 
-frozen_heart_list = []
 def frozen_heart(champion):
     units = champion.own_team() + champion.enemy_team()
 
     #if a unit has died and they had some enemies affected, clear those debuffs
     for i in range(0, 5):
         surviving = []
-        for u in frozen_heart_list:
+        for u in get_state().frozen_heart_list:
             if(u[0] not in units):
                 for c in u[1]:
                     change_stat(c, 'AS', c.AS / item_stats.item_as_decrease['frozen_heart'])
             else:
                 surviving.append(u)
-        frozen_heart_list[:] = surviving
+        get_state().frozen_heart_list[:] = surviving
 
     has_item = list(filter(lambda x: 'frozen_heart' in x.items, units))
 
@@ -132,7 +130,7 @@ def frozen_heart(champion):
         for i in c.items:
             if(i == 'frozen_heart'): items += 1
 
-        c_in_list = list(filter(lambda x: x[0] == c, frozen_heart_list))
+        c_in_list = list(filter(lambda x: x[0] == c, get_state().frozen_heart_list))
         units_in_c_list = []
         new_c_list = []
 
@@ -159,16 +157,13 @@ def frozen_heart(champion):
 
         #if there are no entries of this unit's list, append one
         if(len(c_in_list) == 0):
-            frozen_heart_list.append([c, new_c_list])
+            get_state().frozen_heart_list.append([c, new_c_list])
         #otherwise just replace the list of affected enemy units
         else:
-            for u in frozen_heart_list:
+            for u in get_state().frozen_heart_list:
                 if(u[0] == c):
                     u[1] = new_c_list
                     break
-
-
-gargoyle_stoneplate_list = []
 
 
 def gargoyle_stoneplate(target):
@@ -181,15 +176,15 @@ def gargoyle_stoneplate(target):
         old_targeters = 0
 
         # old targeters when looking at the list. if the list regarding this unit is empty, the value is zero
-        holder_list = list(filter(lambda x: x[0] == target, gargoyle_stoneplate_list))
+        holder_list = list(filter(lambda x: x[0] == target, get_state().gargoyle_stoneplate_list))
         if len(holder_list) > 0:
 
             # store the old value and replace it with the new one
             old_targeters = holder_list[0][1]
-            for g in gargoyle_stoneplate_list:
+            for g in get_state().gargoyle_stoneplate_list:
                 if g[0] == target: g[1] = new_targeters
         else:
-            gargoyle_stoneplate_list.append([target, new_targeters])
+            get_state().gargoyle_stoneplate_list.append([target, new_targeters])
 
         # calculate the difference and adjust the MR and armor -values
         difference = new_targeters - old_targeters
@@ -233,9 +228,6 @@ def hand_of_justice(champion):
                 change_stat(h, 'lifesteal_spells', h.lifesteal_spells + item_stats.lifesteal_spells['hand_of_justice'])
 
 
-hextech_gunblade_list = []
-
-
 def hextech_gunblade(champion, damage):
     if 'hextech_gunblade' in champion.items:
         item_amount = len(list(filter(lambda x: x == 'hextech_gunblade', champion.items)))
@@ -259,7 +251,7 @@ def hextech_gunblade(champion, damage):
 
             # if there is an old shield, get the identifier from 'hextech_gunblade_list' which uses the following syntax:
             # [champion, identifier]
-            old_shield_identifier = list(filter(lambda x: x[0] == champion, hextech_gunblade_list))
+            old_shield_identifier = list(filter(lambda x: x[0] == champion, get_state().hextech_gunblade_list))
 
             # now get that shield (if it still exists) from the champion's shield list using the identifier
             # those unique identifiers were a clever idea
@@ -293,11 +285,11 @@ def hextech_gunblade(champion, damage):
 
             # if there's no entries in the list, add one. otherwise just replace the list's identifier
             if len(old_shield_identifier) == 0:
-                hextech_gunblade_list.append([champion, shield_identifier])
+                get_state().hextech_gunblade_list.append([champion, shield_identifier])
             else:
-                for i, h in enumerate(hextech_gunblade_list):
+                for i, h in enumerate(get_state().hextech_gunblade_list):
                     if h[0] == champion:
-                        hextech_gunblade_list[i][1] = shield_identifier
+                        get_state().hextech_gunblade_list[i][1] = shield_identifier
 
 
 def infinity_edge(champion):
@@ -316,9 +308,6 @@ def infinity_edge(champion):
 
 
 # how many ionic spark holding enemies are in the range
-ionic_spark_list = []
-
-
 def ionic_spark(champion):
     units = champion.own_team() + champion.enemy_team()
     for u in units:
@@ -337,13 +326,12 @@ def ionic_spark(champion):
             change_stat(u, 'MR', u.MR / item_stats.item_mr_decrease['ionic_spark'])
 
 
-last_whisper_list = [] #[target, ms]
 def last_whisper(champion, target):
     millis = champion_functions.MILLIS()
 
     if('last_whisper' in champion.items):
 
-        last_activation = list(filter(lambda x: x[0] == target, last_whisper_list))
+        last_activation = list(filter(lambda x: x[0] == target, get_state().last_whisper_list))
         last_activation = sorted(last_activation, key=lambda x: x[1], reverse=True)
 
         length = item_stats.item_change_length['last_whisper']
@@ -352,13 +340,13 @@ def last_whisper(champion, target):
 
             #using old logic which was needed last time at vi's ult
             target.add_que('change_stat', length, None, 'armor', None, {'vi': item_stats.item_armor_decrease['last_whisper']})
-            last_whisper_list.append([target, millis])
+            get_state().last_whisper_list.append([target, millis])
 
 def locket_of_the_iron_solari(champion):
     units = champion.own_team() + champion.enemy_team()
     holders = list(filter(lambda x: 'locket_of_the_iron_solari' in x.items, units))
 
-    coords = field.coordinates
+    coords = get_state().coordinates
     for holder in holders:
         item_amount = len(list(filter(lambda x: x == 'locket_of_the_iron_solari', holder.items)))
 
@@ -486,7 +474,7 @@ def shroud_of_stillness(champion):
                     affected_hexes.append([i, j])
                     
 
-        coords = field.coordinates
+        coords = get_state().coordinates
         for h in affected_hexes:
             c = coords[h[0]][h[1]]
             if(c and c.team != champion.team and c.champion):
@@ -510,22 +498,21 @@ def spear_of_shojin(champion):
 
 
 
-statikk_shiv_list = []
 def statikk_shiv(champion, target):
     if('statikk_shiv' in champion.items):
         item_amount = len(list(filter(lambda x: x == 'statikk_shiv', champion.items)))
 
         inx = -1
-        for i, s in enumerate(statikk_shiv_list):
+        for i, s in enumerate(get_state().statikk_shiv_list):
                 if(s[0] == champion): inx = i
 
 
 
         if(inx == -1):
-            statikk_shiv_list.append([champion, 1])
+            get_state().statikk_shiv_list.append([champion, 1])
         else:
-            statikk_shiv_list[inx][1] += 1
-            current_count = statikk_shiv_list[inx][1]
+            get_state().statikk_shiv_list[inx][1] += 1
+            current_count = get_state().statikk_shiv_list[inx][1]
             if(current_count == item_stats.item_activate_every_x_attacks['statikk_shiv']):
                 statikk_shiv_list[inx][1] = 0
 
@@ -571,7 +558,6 @@ def sunfire_cape(champion, data = {'loop': False}):
 def thieves_gloves(champion):
     ...
 
-titans_resolve_list = [] #[champion, stacks, maxxed]
 def titans_resolve(champion, target, crit):
 
     # attacker in spells and physical attacks
@@ -587,11 +573,11 @@ def titans_resolve(champion, target, crit):
 
 
 def titans_resolve_helper(unit):
-    current_stacks = list(filter(lambda x: x[0] == unit, titans_resolve_list))
+    current_stacks = list(filter(lambda x: x[0] == unit, get_state().titans_resolve_list))
     maxxed = False
     if len(current_stacks) == 0:
         current_stacks = 0
-        titans_resolve_list.append([unit, 0, False])
+        get_state().titans_resolve_list.append([unit, 0, False])
     else: 
         maxxed = current_stacks[0][2]
         current_stacks = current_stacks[0][1]
@@ -600,16 +586,16 @@ def titans_resolve_helper(unit):
         increase = item_stats.item_deal_increased_damage_increase['titans_resolve']
         change_stat(unit, 'deal_increased_damage', unit.deal_increased_damage + increase)
 
-        for i, t in enumerate(titans_resolve_list):
-            if t[0] == unit: titans_resolve_list[i][1] += 1
+        for i, t in enumerate(get_state().titans_resolve_list):
+            if t[0] == unit: get_state().titans_resolve_list[i][1] += 1
         current_stacks += 1
     
     if current_stacks == 25 and not maxxed:
         change_stat(unit, 'MR', unit.MR + item_stats.armor['titans_resolve'])
         change_stat(unit, 'armor', unit.armor + item_stats.MR['titans_resolve'])
-        for i, t in enumerate(titans_resolve_list):
+        for i, t in enumerate(get_state().titans_resolve_list):
             if t[0] == unit:
-                titans_resolve_list[i][2] = True
+                get_state().titans_resolve_list[i][2] = True
 
     
 # see item notes
@@ -633,7 +619,7 @@ def zekes_herald(champion):
     units = champion.own_team() + champion.enemy_team()
     holders = list(filter(lambda x: 'zekes_herald' in x.items, units))
 
-    coords = field.coordinates
+    coords = get_state().coordinates
     for holder in holders:
         item_amount = len(list(filter(lambda x: x == 'zekes_herald', holder.items)))
 
@@ -654,7 +640,7 @@ def zephyr(champion):
     units = champion.own_team() + champion.enemy_team()
     holders = list(filter(lambda x: 'zephyr' in x.items, units))
 
-    coords = field.coordinates
+    coords = get_state().coordinates
     for holder in holders:
         item_amount = len(list(filter(lambda x: x == 'zephyr', holder.items)))
 
@@ -694,7 +680,7 @@ def zzrot_portal_helper(champion):
     item_amount = len(list(filter(lambda x: x == 'zzrot_portal', champion.items)))
     spawn_hexes = field.hexes_in_distance(champion.y, champion.x, 3)
 
-    coords = field.coordinates
+    coords = get_state().coordinates
 
     for i, s in enumerate(spawn_hexes):
         d = field.distance({'y': s[0], 'x': s[1]}, {'y': champion.y, 'x': champion.x}, False)
@@ -713,47 +699,47 @@ def zzrot_portal_helper(champion):
 
 def duelists_zeal(champion):
     if champion.team:
-        origin_class.amounts['duelist'][champion.team] += \
+        get_state().amounts['duelist'][champion.team] += \
             len(list(filter(lambda x: x == 'duelists_zeal', champion.items)))
 
 
 def elderwood_heirloom(champion):
     if champion.team:
-        origin_class.amounts['elderwood'][champion.team] += \
+        get_state().amounts['elderwood'][champion.team] += \
             len(list(filter(lambda x: x == 'elderwood_heirloom', champion.items)))
 
 
 def mages_cap(champion):
     if champion.team:
-        origin_class.amounts['mage'][champion.team] += \
+        get_state().amounts['mage'][champion.team] += \
             len(list(filter(lambda x: x == 'mages_cap', champion.items)))
 
 
 def mantle_of_dusk(champion):
     if champion.team:
-        origin_class.amounts['dusk'][champion.team] += \
+        get_state().amounts['dusk'][champion.team] += \
             len(list(filter(lambda x: x == 'mantle_of_dusk', champion.items)))
 
 
 def sword_of_the_divine(champion):
     if champion.team:
-        origin_class.amounts['divine'][champion.team] +=\
+        get_state().amounts['divine'][champion.team] +=\
             len(list(filter(lambda x: x == 'sword_of_the_divine', champion.items)))
 
 
 def vanguards_cuirass(champion):
     if champion.team:
-        origin_class.amounts['vanguard'][champion.team] += \
+        get_state().amounts['vanguard'][champion.team] += \
             len(list(filter(lambda x: x == 'vanguards_cuirass', champion.items)))
 
 
 def warlords_banner(champion):
     if champion.team:
-        origin_class.amounts['warlord'][champion.team] += \
+        get_state().amounts['warlord'][champion.team] += \
             len(list(filter(lambda x: x == 'warlords_banner', champion.items)))
 
 
 def youmuus_ghostblade(champion):
     if champion.team:
-        origin_class.amounts['assassin'][champion.team] += \
+        get_state().amounts['assassin'][champion.team] += \
             len(list(filter(lambda x: x == 'youmuus_ghostblade', champion.items)))

@@ -33,9 +33,9 @@ def test_frozen_heart_remove_dead_units_no_list_corruption():
     items.frozen_heart(holder)
 
     # Verify frozen_heart_list is populated
-    assert len(items.frozen_heart_list) > 0
-    assert items.frozen_heart_list[0][0] == holder
-    assert victim in items.frozen_heart_list[0][1]
+    assert len(get_state().frozen_heart_list) > 0
+    assert get_state().frozen_heart_list[0][0] == holder
+    assert victim in get_state().frozen_heart_list[0][1]
 
     # Save initial AS before cleanup
     victim_as_after_debuff = victim.AS
@@ -47,7 +47,7 @@ def test_frozen_heart_remove_dead_units_no_list_corruption():
     items.frozen_heart(victim)
 
     # Verify that frozen_heart_list is now cleared for the dead holder
-    assert len(items.frozen_heart_list) == 0
+    assert len(get_state().frozen_heart_list) == 0
 
     # Verify AS was restored
     assert victim.AS > victim_as_after_debuff
@@ -73,7 +73,7 @@ def test_frozen_heart_multiple_dead_units():
     items.frozen_heart(holder1)
     items.frozen_heart(holder2)
 
-    assert len(items.frozen_heart_list) >= 2
+    assert len(get_state().frozen_heart_list) >= 2
 
     # Both holders die
     state.blue.remove(holder1)
@@ -83,4 +83,4 @@ def test_frozen_heart_multiple_dead_units():
     items.frozen_heart(victim)
 
     # Ensure everything is cleaned up
-    assert len(items.frozen_heart_list) == 0
+    assert len(get_state().frozen_heart_list) == 0
