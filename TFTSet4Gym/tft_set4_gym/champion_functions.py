@@ -33,9 +33,9 @@ def add_damage_dealt(champion, damage, target):
     # cultists galio spawning
     teams = [['blue', 'red'], ['red', 'blue']]
     for t in teams:
-        if (not state.galio_spawned[t[0]] and origin_class.amounts['cultist'][t[0]]
+        if (not state.galio_spawned[t[0]] and get_state().amounts['cultist'][t[0]]
                 >= origin_class_stats.tiers['cultist'][0]):
-            if state.damage_dealt_teams[t[1]] > origin_class.total_health_teams[t[0]] * config.GALIO_TEAM_HEALTH_PERCENTAGE:
+            if state.damage_dealt_teams[t[1]] > get_state().total_health_teams[t[0]] * config.GALIO_TEAM_HEALTH_PERCENTAGE:
                 state.galio_spawned[t[0]] = True
                 origin_class.cultist(target, t[0])
 
@@ -273,7 +273,7 @@ def die(champion):
     if not champion.will_revive[0][0] and not champion.will_revive[1][0]:
 
         # free the coordinates
-        field.coordinates[champion.y][champion.x] = None
+        get_state().coordinates[champion.y][champion.x] = None
         # Ran into a bug with this being removed. I'll look into where own_team is defined later
         if champion in champion.own_team():
             champion.own_team().remove(champion)
@@ -292,7 +292,7 @@ def die(champion):
             for c in enemy_team:
                 if c.target == u:
                     c.target = None
-            field.coordinates[u.y][u.x] = None
+            get_state().coordinates[u.y][u.x] = None
             if u.name == 'aphelios_turret' or (u.name == 'sandguard' and u.health >= 0):
                 if u in champion.own_team():
                     champion.own_team().remove(u)

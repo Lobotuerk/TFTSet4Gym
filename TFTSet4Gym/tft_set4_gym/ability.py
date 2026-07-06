@@ -80,7 +80,7 @@ def aatrox(champion):
         target_neighbors = field.find_neighbors(champion.target.y, champion.target.x)
 
         for n in target_neighbors:
-            c = field.coordinates[n[0]][n[1]]
+            c = get_state().coordinates[n[0]][n[1]]
             if c is None:
                 free_hexes.append(n)
 
@@ -103,7 +103,7 @@ def aatrox_ability(champion, data):
     neighbors = field.find_neighbors(data['y'], data['x'])
     neighbors.append([data['y'], data['x']])
 
-    c = field.coordinates
+    c = get_state().coordinates
     for n in neighbors:
         if c[n[0]][n[1]] and c[n[0]][n[1]].team != champion.team and c[n[0]][n[1]].champion:
             champion.spell(c[n[0]][n[1]], stats.ABILITY_DMG[champion.name][champion.stars])
@@ -208,7 +208,7 @@ def annie(champion):
     neighbors.append(cone_center)
     for n in neighbors:
         if n != leave_out and n[0] >= 0 and n[1] >= 0 and n[0] < 8 and n[1] < 7:
-            cell = field.coordinates[n[0]][n[1]]
+            cell = get_state().coordinates[n[0]][n[1]]
             if cell and cell.team != champion.team and cell.champion:
                 champion.spell(cell, stats.ABILITY_DMG[champion.name][champion.stars])
 
@@ -227,7 +227,7 @@ def aphelios(champion):
     while c is None:
         y = random.randint(0, 7)
         x = random.randint(0, 6)
-        if y == 0 or y == 7 and x == 0 or x == 6 and field.coordinates[y][x] is None:
+        if y == 0 or y == 7 and x == 0 or x == 6 and get_state().coordinates[y][x] is None:
             c = [y, x]
 
     turret = champion.spawn('aphelios_turret', champion.stars, c[0], c[1], champion.team, False)
@@ -284,7 +284,7 @@ def azir(champion):
             # if some line is longer, skip the rest of the iterations regarding this line
             if len(affected_hexes[j]) > i:
                 # current coordinate
-                c = field.coordinates[affected_hexes[j][i][0]][affected_hexes[j][i][1]]
+                c = get_state().coordinates[affected_hexes[j][i][0]][affected_hexes[j][i][1]]
                 if c and c.team != champion.team and c.champion and c not in already_targeted:
 
                     # if this coordinate is within the pushing range, find a new coordinate for the minion
@@ -293,7 +293,7 @@ def azir(champion):
                         push_counter = 1
                         while not push_coordinates:
                             if i + push_counter < len(affected_hexes[j]):
-                                if field.coordinates[affected_hexes[j][i + push_counter][0]][
+                                if get_state().coordinates[affected_hexes[j][i + push_counter][0]][
                                                      affected_hexes[j][i + push_counter][1]] is None:
                                     push_coordinates = [affected_hexes[j][i + push_counter][0],
                                                         affected_hexes[j][i + push_counter][1]]
@@ -437,7 +437,7 @@ def cassiopeia(champion):
     # deal the damage and stun the targets etc
     already_targeted = []
     for c in cone:
-        coords = field.coordinates
+        coords = get_state().coordinates
         if 7 >= c[0] >= 0 <= c[1] <= 6:
             h = coords[c[0]][c[1]]
             if h and h.team != champion.team and h.champion and h not in already_targeted:
@@ -497,7 +497,7 @@ def diana_ability(champion, data):
     turn_speed_per_hex = 1500 / 6
 
     # hit the enemy if there's someone in the orb's coordinates
-    c = field.coordinates[data['y']][data['x']]
+    c = get_state().coordinates[data['y']][data['x']]
     if c and c.team != champion.team and c.champion:
 
         if data in data['orbs']:
@@ -639,7 +639,7 @@ def ezreal_ability(champion, data):
             # if some line is longer, skip the rest of the iterations regarding this line
             if len(affected_hexes[j]) > i:
                 # current coordinate
-                c = field.coordinates[affected_hexes[j][i][0]][affected_hexes[j][i][1]]
+                c = get_state().coordinates[affected_hexes[j][i][0]][affected_hexes[j][i][1]]
                 if c and c.team != champion.team and c.champion and c not in already_targeted:
                     champion.spell(c, stats.ABILITY_DMG[champion.name][champion.stars])
 
@@ -712,7 +712,7 @@ def garen_ability(champion, data):
     team = champion.team
     enemies_around = []
     for n in neighbors:
-        c = field.coordinates[n[0]][n[1]]
+        c = get_state().coordinates[n[0]][n[1]]
         if c and c.team != team and c.champion:
             enemies_around.append(c)
 
@@ -735,7 +735,7 @@ def hecarim(champion):
 def hecarim_ability(champion, data):
     neighbors = field.find_neighbors(champion.y, champion.x)
 
-    coords = field.coordinates
+    coords = get_state().coordinates
     for n in neighbors:
         c = coords[n[0]][n[1]]
         if c and c.team != champion.team and c.champion:
@@ -765,7 +765,7 @@ def irelia(champion):
 
             # if some line is longer, skip the rest of the iterations regarding this line
             if len(affected_hexes[j]) > i:
-                c = field.coordinates[affected_hexes[j][i][0]][affected_hexes[j][i][1]]
+                c = get_state().coordinates[affected_hexes[j][i][0]][affected_hexes[j][i][1]]
                 if c and c.team != champion.team and c.champion and c not in already_targeted:
                     champion.spell(c, stats.ABILITY_DMG[champion.name][champion.stars])
 
@@ -831,7 +831,7 @@ def jarvaniv(champion):
 
     # find the hex where jarvan moves to (closest free hex to the target)
     hexes = []
-    coords = field.coordinates
+    coords = get_state().coordinates
     for i in range(0, 8):
         for j in range(0, 7):
             distance = field.distance({'y': i, 'x': j}, {'y': target.y, 'x': target.x}, False)
@@ -952,7 +952,7 @@ def kayn(champion, data={'redash': False}):
         if ((distance > 1 or r > 50) and not data['redash']) or (r > 50 and data['redash']):
             target_neighbors = field.find_neighbors(champion.target.y, champion.target.x)
             empty_neighbors = []
-            coords = field.coordinates
+            coords = get_state().coordinates
             for n in target_neighbors:
                 if not coords[n[0]][n[1]]:
                     empty_neighbors.append(n)
@@ -1074,7 +1074,7 @@ def kindred(champion):
 
     # find all hexes that are within 3 distance of kindred and log the distance from target to all those hexes
     potential_hexes = []
-    coords = field.coordinates
+    coords = get_state().coordinates
     for i in range(0, 7):
         for j in range(0, 6):
             distance_to_champion = field.distance({'y': champion.y, 'x': champion.x}, {'y': i, 'x': j}, False)
@@ -1139,7 +1139,7 @@ def leesin(champion):
                 else:
                     end_point[1] = 6
 
-        coords = field.coordinates
+        coords = get_state().coordinates
         kick_coords = None
         kick_out = False
         deal = False
@@ -1367,7 +1367,7 @@ def lissandra(champion):
     dagger_path = field.line({'y': champion.y, 'x': champion.x}, {'y': target.y, 'x': target.x})
 
     dagger_target = None
-    coords = field.coordinates
+    coords = get_state().coordinates
     for d in dagger_path:
         if 0 <= d[0] < 8 and 0 <= d[1] < 7:
             # print("IN LISSANDRA ABILITY")
@@ -1443,7 +1443,7 @@ def lissandra(champion):
 
     champion.spell(dagger_target, stats.ABILITY_DMG[champion.name][champion.stars])
 
-    coords = field.coordinates
+    coords = get_state().coordinates
     for c in cone:
         hex_data = coords[c[0]][c[1]]
         if hex_data and champion.team != hex_data.team and hex_data.champion:
@@ -1498,7 +1498,7 @@ def lux(champion):
                 path = field.line({'y': champion.y, 'x': champion.x}, {'y': target.y, 'x': target.x})
             except AttributeError or ValueError:
                 path = field.line({'y': champion.y, 'x': champion.x}, {'y': 0, 'x': 0})
-            coords = field.coordinates
+            coords = get_state().coordinates
             for p in path:
                 if 0 <= p[0] < 8 and 0 <= p[1] < 7:
                     # print("IN LUX ABILITY")
@@ -1556,7 +1556,7 @@ def maokai(champion):
         if len(two_away) > 0:
             targeted_hexes.append([two_away[0][0], two_away[0][1]])
 
-    coords = field.coordinates
+    coords = get_state().coordinates
     for t in targeted_hexes:
         if 0 <= t[0] <= 7 and 0 <= t[1] <= 6:
             c = coords[t[0]][t[1]]
@@ -1656,7 +1656,7 @@ def nidalee(champion):
            1:]
     dmg = stats.ABILITY_DMG[champion.name][champion.stars]
 
-    coords = field.coordinates
+    coords = get_state().coordinates
     for p in path:
         dmg *= (1 + stats.ABILITY_DAMAGE_ADDITION_PERCENTAGE[champion.name])
         if 0 < p[0] < 8 and 0 < p[1] < 7:
@@ -1705,7 +1705,7 @@ def pyke(champion):
     target_neighbor_distances = sorted(target_neighbor_distances, key=lambda x: x[1], reverse=True)
 
     dash_target = None
-    coords = field.coordinates
+    coords = get_state().coordinates
     for t in target_neighbor_distances:
         if not coords[t[0][0]][t[0][1]]:
             dash_target = t[0]
@@ -1767,7 +1767,7 @@ def pyke(champion):
 
 
 def pyke_ability(champion, data):
-    coords = field.coordinates
+    coords = get_state().coordinates
     for p in data['path']:
         if 0 <= p[0] <= 7 and 0 <= p[1] <= 6:
             c = coords[p[0]][p[1]]
@@ -1809,7 +1809,7 @@ def riven(champion):
                 d = field.distance({'y': champion.y, 'x': champion.x}, {'y': t[0], 'x': t[1]}, False)
                 target_neighbors[i] = [t, d]
 
-            coords = field.coordinates
+            coords = get_state().coordinates
 
             # the wave of damage
             if s.riven_counter[index][1] == 3:
@@ -1924,7 +1924,7 @@ def sejuani(champion):
 
 def sejuani_ability(champion, data):
     target_hexes = field.hexes_in_distance(data['target'][0], data['target'][1], stats.ABILITY_RADIUS[champion.name])
-    coords = field.coordinates
+    coords = get_state().coordinates
     for t in target_hexes:
         c = coords[t[0]][t[1]]
         if (c and c.team != champion.team and c.champion):
@@ -1986,7 +1986,7 @@ def sett(champion):
 
             # go through the possibilities and try to find a free hex
             free_hex = None
-            coords = field.coordinates
+            coords = get_state().coordinates
             for s in smash_targets:
                 if s[0] >= 0 and s[0] <= 7 and s[1] >= 0 and s[1] <= 6:
                     c = coords[s[0]][s[1]]
@@ -2007,7 +2007,7 @@ def sett(champion):
         target_dmg = champion.target.max_health * stats.ABILITY_DMG[champion.name][champion.stars]
         secondary_target_dmg = champion.target.max_health * stats.ABILITY_SECONDARY_DMG[champion.name][champion.stars]
         champion.spell(champion.target, target_dmg)
-        coords = field.coordinates
+        coords = get_state().coordinates
         for d in damaged_hexes:
             c = coords[d[0]][d[1]]
             if c and c.team != champion.team and c.champion:
@@ -2030,7 +2030,7 @@ def shen(champion):
     # if there are no free hexes, stay at the current hex
     dash_target = [champion.y, champion.x]
 
-    coords = field.coordinates
+    coords = get_state().coordinates
     for t in target_neighbors:
         t = t[0]
         c = coords[t[0]][t[1]]
@@ -2082,7 +2082,7 @@ def sylas(champion):
 
             # print("SYLAS ABILITY SMASH LINE")
             # print(smash_line)
-            coords = field.coordinates
+            coords = get_state().coordinates
             for s in smash_line:
                 # print("IN SYLAS ABILITY")
                 # print(coords)
@@ -2171,7 +2171,7 @@ def talon_ability(champion, data):
         target_neighbors = field.find_neighbors(data['target'].y, data['target'].x)
         random.shuffle(target_neighbors)
         jump_target = None
-        coords = field.coordinates
+        coords = get_state().coordinates
         for t in target_neighbors:
             c = coords[t[0]][t[1]]
             if not c:
@@ -2250,7 +2250,7 @@ def thresh(champion):
 
     shielded_allies = [target]
 
-    coords = field.coordinates
+    coords = get_state().coordinates
     for t in target_neighbors:
         c = coords[t[0]][t[1]]
         if c and c.team == champion.team and c.champion:
@@ -2320,7 +2320,7 @@ def twistedfate(champion):
                 all_hit_hexes.append(side_line1)
 
         already_targeted = []
-        coords = field.coordinates
+        coords = get_state().coordinates
         for a in all_hit_hexes:
             for h in a:
                 c = coords[h[0]][h[1]]
@@ -2436,7 +2436,7 @@ def vi(champion):
 
         affected_hexes = field.hexes_in_distance(x_away[0][0], x_away[0][1], 1)
 
-        coords = field.coordinates
+        coords = get_state().coordinates
         for a in affected_hexes:
             c = coords[a[0]][a[1]]
             if c and c.team != champion.team and c.champion:
@@ -2543,7 +2543,7 @@ def yasuo(champion):
 #               add to list and sort the list by distances to yasuo
 def yasuo_ability(champion, data):
     hexes = field.hexes_in_distance(0, 0, 20)
-    coords = field.coordinates
+    coords = get_state().coordinates
 
     possible_hexes = []
 
@@ -2589,7 +2589,7 @@ def yone(champion):
         champion.add_que('execute_function', 0, [yone_ability, {'loop': True}])
         s.yone_checking = True
 
-    coords = field.coordinates
+    coords = get_state().coordinates
 
     # Seal Fate
     if champion.maxmana == stats.MAXMANA[champion.name] and champion.target:
@@ -2786,7 +2786,7 @@ def yuumi(champion):
         second_target = team_distances[0][0]
 
         # find the closest free coordinate next to the second target
-        coords = field.coordinates
+        coords = get_state().coordinates
         possible_targets = field.hexes_in_distance(second_target.y, second_target.x, 2)
         for i, p in enumerate(possible_targets):
             d = field.distance({'y': p[0], 'x': p[1]}, {'y': second_target.y, 'x': second_target.x}, False)

@@ -28,7 +28,7 @@ def test_moonlight_fewer_champions_than_tier_does_not_crash():
 
     # Manually set the moonlight amount to trigger tier 2 (amount=5, tier=2)
     # but we only have 1 moonlight champion on the board.
-    origin_class.amounts['moonlight']['blue'] = 5
+    get_state().amounts['moonlight']['blue'] = 5
 
     # Run the moonlight trait logic
     # This should not crash with IndexError because of min(tier, len(c_level))
