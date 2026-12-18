@@ -514,7 +514,7 @@ def statikk_shiv(champion, target):
             get_state().statikk_shiv_list[inx][1] += 1
             current_count = get_state().statikk_shiv_list[inx][1]
             if(current_count == item_stats.item_activate_every_x_attacks['statikk_shiv']):
-                statikk_shiv_list[inx][1] = 0
+                get_state().statikk_shiv_list[inx][1] = 0
 
                 #find all enemy units except current target and randomize the list
                 enemy_team = champion.enemy_team() 
