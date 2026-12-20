@@ -149,7 +149,26 @@ def find_path(champion, target_y, target_x, use_second=False, secondary_result=[
                 return secondary_result[1:]
 
 
+_NEIGHBORS_CACHE = [
+    [
+        [
+            [c[0] + y, c[1] + x]
+            for c in ([
+                [[+1, 0], [+1, +1], [0, -1], [0, +1], [-1, 0], [-1, +1]],
+                [[+1, -1], [+1, 0], [0, -1], [0, +1], [-1, -1], [-1, 0]],
+            ][y & 1])
+            if (0 <= c[0] + y <= 7 and 0 <= c[1] + x <= 6)
+        ]
+        for x in range(7)
+    ]
+    for y in range(8)
+]
+
+
 def find_neighbors(y, x, allow_outside_map=False):
+    if not allow_outside_map and 0 <= y <= 7 and 0 <= x <= 6:
+        return [list(coord) for coord in _NEIGHBORS_CACHE[y][x]]
+
     directions = [
         [[+1, 0], [+1, +1], [0, -1],
          [0, +1], [-1, 0], [-1, +1]],
@@ -249,18 +268,38 @@ def hexes_distance_away(target_y, target_x, radius, allow_outside_map=False):
     return hexes_within
 
 
+def _calc_dist_raw(y1, x1, y2, x2):
+    cx1 = x1 - (y1 + (y1 & 1)) / 2.0
+    cz1 = float(y1)
+    cy1 = -cx1 - cz1
+    cx2 = x2 - (y2 + (y2 & 1)) / 2.0
+    cz2 = float(y2)
+    cy2 = -cx2 - cz2
+    return (abs(cx1 - cx2) + abs(cy1 - cy2) + abs(cz1 - cz2)) / 2.0
+
+_HEX_DIST_TABLE = [
+    [
+        [
+            [_calc_dist_raw(y1, x1, y2, x2) for x2 in range(8)]
+            for y2 in range(9)
+        ]
+        for x1 in range(8)
+    ]
+    for y1 in range(9)
+]
+
 def distance(champion1, champion2, objects):
     if objects:
-        c1_coords = to_cube_coords(champion1)
-        c2_coords = to_cube_coords(champion2)
+        y1, x1 = champion1.y, champion1.x
+        y2, x2 = champion2.y, champion2.x
     else:
-        c1_coords = to_cube_coords_nonobj(champion1)
-        c2_coords = to_cube_coords_nonobj(champion2)
+        y1, x1 = champion1['y'], champion1['x']
+        y2, x2 = champion2['y'], champion2['x']
 
-    dist = (abs(c1_coords['x'] - c2_coords['x']) +
-            abs(c1_coords['y'] - c2_coords['y']) +
-            abs(c1_coords['z'] - c2_coords['z'])) / 2
-    return dist
+    if 0 <= y1 <= 8 and 0 <= x1 <= 7 and 0 <= y2 <= 8 and 0 <= x2 <= 7:
+        return _HEX_DIST_TABLE[y1][x1][y2][x2]
+
+    return _calc_dist_raw(y1, x1, y2, x2)
 
 
 def to_cube_coords(c):
