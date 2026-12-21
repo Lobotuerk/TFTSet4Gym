@@ -115,21 +115,22 @@ class pool:
 				attempts += 1
 				
 			if not valid_pick:
-				championOptions[i] = " "
-				continue
-
-			counter = 0
-			counterIndex = 0
+				# Fallback to any cost tier with available champions
+				for alt_idx in range(5):
+					if getattr(self, f"num_cost_{alt_idx+1}", 0) > 0:
+						index = alt_idx
+						valid_pick = True
+						break
+				if not valid_pick:
+					index = 0
 
 			cost_pool = self._costs[index]
-			cost_values = list(cost_pool.values())
-			total = sum(cost_values)
-			ranPoolInt = random.randint(0, total - 1) if total > 0 else 0
-			while counter < ranPoolInt and counterIndex < len(cost_values):
-				counter += cost_values[counterIndex]
-				counterIndex += 1
-			keys_list = list(cost_pool)
-			championOptions[i] = keys_list[counterIndex - 1] if counterIndex > 0 and counterIndex <= len(keys_list) else " "
+			available_champs = [champ for champ, count in cost_pool.items() if count > 0]
+			available_weights = [count for champ, count in cost_pool.items() if count > 0]
+			if available_champs and sum(available_weights) > 0:
+				championOptions[i] = random.choices(available_champs, weights=available_weights, k=1)[0]
+			else:
+				championOptions[i] = random.choice(list(cost_pool.keys()))
 
 			if chosen_index == i:
 				if championOptions[i] != " ":
