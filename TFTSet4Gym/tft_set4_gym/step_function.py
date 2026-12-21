@@ -117,28 +117,30 @@ class Step_Function:
                 champ_shop_target = param1
                 self.batch_shop(champ_shop_target, player, game_observations[key], key)
             elif action_selector == 1:
-                # Swap champ place
                 target_1 = param1
-                # action[target_1 + 7] = 0
                 target_2 = param2
-                swap_loc_from = min(target_1, target_2)
-                swap_loc_to = max(target_1, target_2)
-                # Swap from swap_loc_from to swap_loc_to
-                if swap_loc_from < 28:
-                    if swap_loc_to < 28:
-                        x1, y1 = self.dcord_to_2dcord(swap_loc_from)
-                        x2, y2 = self.dcord_to_2dcord(swap_loc_to)
-                        if player.board[x1][y1]:
-                            player.move_board_to_board(x1, y1, x2, y2)
-                        elif player.board[x2][y2]:
-                            player.move_board_to_board(x2, y2, x1, y1)
-                    else:
-                        x1, y1 = self.dcord_to_2dcord(swap_loc_from)
-                        bench_loc = swap_loc_to - 28
-                        if 0 <= bench_loc < 9 and player.bench[bench_loc]:
-                            player.move_bench_to_board(bench_loc, x1, y1)
+                # Macro action: target_1 == 0 and target_2 == 0 triggers one-shot AlphaStar spatial auto-positioning
+                if target_1 == 0 and target_2 == 0:
+                    player.auto_position_board()
+                else:
+                    # Atomic swap/move for manual UI clicks and external agents
+                    swap_loc_from = min(target_1, target_2)
+                    swap_loc_to = max(target_1, target_2)
+                    if swap_loc_from < 28:
+                        if swap_loc_to < 28:
+                            x1, y1 = self.dcord_to_2dcord(swap_loc_from)
+                            x2, y2 = self.dcord_to_2dcord(swap_loc_to)
+                            if player.board[x1][y1]:
+                                player.move_board_to_board(x1, y1, x2, y2)
+                            elif player.board[x2][y2]:
+                                player.move_board_to_board(x2, y2, x1, y1)
                         else:
-                            player.move_board_to_bench(x1, y1)
+                            x1, y1 = self.dcord_to_2dcord(swap_loc_from)
+                            bench_loc = swap_loc_to - 28
+                            if 0 <= bench_loc < 9 and player.bench[bench_loc]:
+                                player.move_bench_to_board(bench_loc, x1, y1)
+                            else:
+                                player.move_board_to_bench(x1, y1)
                         # game_observations[key].generate_game_comps_vector()
             elif action_selector == 6:
                 # Place item on champ
