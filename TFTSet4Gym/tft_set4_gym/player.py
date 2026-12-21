@@ -433,120 +433,71 @@ class Player:
         self.level_up()
         return True
 
-    def auto_position_board(self) -> bool:
-        """AlphaStar-style Spatial Formation Macro Action.
-        
-        Evaluates all available units across board and bench, selects the strongest
-        up to max_units, and snaps them onto optimal frontline/backline hexes in 1 step.
-        """
-        from .stats import RANGE
-        from . import origin_class_stats
-
-        # 1. Collect all living units across board and bench
-        units = []
+    def auto_position_board(self, spatial_assignment=None) -> bool:
+        """AlphaStar Case B: One-shot spatial deployment using learned heatmap bipartite assignment."""
+        # 1. Collect all living units across board and bench with their slot indices
+        slot_units = {}
         for x in range(7):
             for y in range(4):
+                idx = y * 7 + x
                 if self.board[x][y]:
-                    units.append(self.board[x][y])
+                    slot_units[idx] = self.board[x][y]
                     self.board[x][y] = None
         for i in range(len(self.bench)):
+            idx = 28 + i
             if self.bench[i]:
-                units.append(self.bench[i])
+                slot_units[idx] = self.bench[i]
                 self.bench[i] = None
 
-        if not units:
+        if not slot_units:
             self.num_units_in_play = 0
             self.update_team_tiers()
             return False
 
-        # 2. Rank units by strength: stars descending, cost descending, items descending
-        units.sort(key=lambda c: (getattr(c, "stars", 1), getattr(c, "cost", 1), len(getattr(c, "items", []))), reverse=True)
+        deployed = set()
 
-        to_deploy = units[:self.max_units]
-        to_bench = units[self.max_units:self.max_units + 9]
+        # 2. If neural network provided learned spatial assignment, place units directly
+        if spatial_assignment:
+            for u_slot, target_hex in spatial_assignment.items():
+                if u_slot in slot_units and target_hex < 28 and len(deployed) < self.max_units:
+                    tx = target_hex % 7
+                    ty = target_hex // 7
+                    if self.board[tx][ty] is None:
+                        champ = slot_units[u_slot]
+                        self.board[tx][ty] = champ
+                        champ.x = tx
+                        champ.y = ty
+                        deployed.add(u_slot)
 
-        # 3. Spatial column orderings for optimal hex distribution
-        row_0_cols = [3, 2, 4, 1, 5, 0, 6]  # Frontline: center outward
-        row_1_cols = [3, 2, 4, 1, 5, 0, 6]  # Off-tank / Mid: center outward
-        row_3_cols = [0, 6, 1, 5, 2, 4, 3]  # Backline: corners inward
-        row_2_cols = [3, 2, 4, 1, 5, 0, 6]  # Support aura: center outward
+        # 3. Handle remaining units: deploy up to max_units if open slots remain
+        remaining_slots = [s for s in slot_units if s not in deployed]
+        remaining_slots.sort(key=lambda s: (getattr(slot_units[s], "stars", 1), getattr(slot_units[s], "cost", 1)), reverse=True)
 
-        deployed_count = 0
-        for champ in to_deploy:
-            champ_name = getattr(champ, "name", "")
-            traits = origin_class_stats.origin_class.get(champ_name, [])
-            atk_range = RANGE.get(champ_name, 1)
-            is_assassin = "assassin" in traits or "shade" in traits
-            is_tank = "vanguard" in traits or "brawler" in traits or "keeper" in traits or atk_range == 1
-
+        for s in remaining_slots:
+            if len(deployed) >= self.max_units:
+                break
+            champ = slot_units[s]
             placed = False
-            if is_assassin:
-                # Assassins prefer backline center to jump straight into enemy carries
-                for x in row_3_cols:
-                    if self.board[x][3] is None:
-                        self.board[x][3] = champ
+            for y in range(4):
+                for x in range(7):
+                    if self.board[x][y] is None:
+                        self.board[x][y] = champ
                         champ.x = x
-                        champ.y = 3
+                        champ.y = y
+                        deployed.add(s)
                         placed = True
                         break
-            elif is_tank:
-                # Frontline wall: Row 0 first, then Row 1
-                for x in row_0_cols:
-                    if self.board[x][0] is None:
-                        self.board[x][0] = champ
-                        champ.x = x
-                        champ.y = 0
-                        placed = True
-                        break
-                if not placed:
-                    for x in row_1_cols:
-                        if self.board[x][1] is None:
-                            self.board[x][1] = champ
-                            champ.x = x
-                            champ.y = 1
-                            placed = True
-                            break
-            else:
-                # Ranged carries & mages prefer backline protected corners (Row 3)
-                for x in row_3_cols:
-                    if self.board[x][3] is None:
-                        self.board[x][3] = champ
-                        champ.x = x
-                        champ.y = 3
-                        placed = True
-                        break
-                if not placed:
-                    for x in row_2_cols:
-                        if self.board[x][2] is None:
-                            self.board[x][2] = champ
-                            champ.x = x
-                            champ.y = 2
-                            placed = True
-                            break
-
-            if not placed:
-                # Fallback to any empty board hex
-                for y in range(4):
-                    for x in range(7):
-                        if self.board[x][y] is None:
-                            self.board[x][y] = champ
-                            champ.x = x
-                            champ.y = y
-                            placed = True
-                            break
-                    if placed:
-                        break
-
-            deployed_count += 1
-
-        self.num_units_in_play = deployed_count
+                if placed:
+                    break
 
         # 4. Return remaining units to bench
-        for i, c in enumerate(to_bench):
+        bench_units = [slot_units[s] for s in slot_units if s not in deployed]
+        for i, c in enumerate(bench_units[:9]):
             self.bench[i] = c
             c.x = i
             c.y = -1
 
+        self.num_units_in_play = len([c for row in self.board for c in row if c])
         self.update_team_tiers()
         return True
 

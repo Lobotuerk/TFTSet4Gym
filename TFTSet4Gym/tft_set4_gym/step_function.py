@@ -119,9 +119,25 @@ class Step_Function:
             elif action_selector == 1:
                 target_1 = param1
                 target_2 = param2
-                # Macro action: target_1 == 0 and target_2 == 0 triggers one-shot AlphaStar spatial auto-positioning
+                # Macro action: target_1 == 0 and target_2 == 0 triggers AlphaStar Case B learnable spatial heatmap positioning
                 if target_1 == 0 and target_2 == 0:
-                    player.auto_position_board()
+                    spatial_assignment = None
+                    model = getattr(player, "model", None)
+                    if model is None:
+                        agent = getattr(player, "agent", None)
+                        model = getattr(agent, "model", None)
+                    if model is not None and hasattr(model, "predict_spatial_assignment"):
+                        hs = getattr(player, "last_hidden_state", None)
+                        if hs is not None:
+                            active_slots = [
+                                idx for idx in range(28) if player.board[idx % 7][idx // 7]
+                            ] + [
+                                28 + i for i in range(len(player.bench)) if player.bench[i]
+                            ]
+                            spatial_assignment = model.predict_spatial_assignment(
+                                hs, active_slots, player.max_units
+                            )
+                    player.auto_position_board(spatial_assignment)
                 else:
                     # Atomic swap/move for manual UI clicks and external agents
                     swap_loc_from = min(target_1, target_2)
