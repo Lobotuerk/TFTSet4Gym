@@ -1,4 +1,5 @@
 from . import config as config
+import os
 import time
 import random
 import numpy as np
@@ -384,16 +385,24 @@ class Game_Round:
         return times
 
 
+def _resolve_log_path(path):
+    log_dir = getattr(config, 'LOG_DIR', 'logs')
+    os.makedirs(log_dir, exist_ok=True)
+    if not path.startswith(log_dir) and not os.path.isabs(path):
+        return os.path.join(log_dir, os.path.basename(path))
+    return path
+
+
 def log_to_file_start(path):
     if config.LOGMESSAGES:
-        with open(path, "w") as out:
+        with open(_resolve_log_path(path), "w") as out:
             out.write("Start of a new run")
             out.write('\n')
 
 
 def log_to_file(player, path):
     if config.LOGMESSAGES:
-        with open(path, "a") as out:
+        with open(_resolve_log_path(path), "a") as out:
             for line in player.log:
                 out.write(str(line))
                 out.write('\n')
@@ -402,7 +411,7 @@ def log_to_file(player, path):
 
 def log_end_turn(game_round, path):
     if config.LOGMESSAGES:
-        with open(path, "a") as out:
+        with open(_resolve_log_path(path), "a") as out:
             out.write("END OF ROUND " + str(game_round) + " : " + time.strftime("%H:%M:%S", time.localtime()))
             out.write('\n')
 
@@ -411,7 +420,7 @@ def log_end_turn(game_round, path):
 def log_to_file_combat():
     if config.LOGMESSAGES and config.LOG_COMBAT:
         state = get_state()
-        with open('log.txt', "a") as out:
+        with open(_resolve_log_path('log.txt'), "a") as out:
             if len(state.log) > 0:
                 if MILLIS() < 75000:
                     if state.log[-1] == 'BLUE TEAM WON':

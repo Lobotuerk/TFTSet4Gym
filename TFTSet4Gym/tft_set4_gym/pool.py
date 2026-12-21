@@ -1,4 +1,5 @@
 import copy
+import os
 import random
 
 from .pool_stats import level_percentage, chosen_stats, cost_star_values, base_pool_values
@@ -34,7 +35,9 @@ class pool:
 
 	def log_to_file_pool(self):
 		if LOGMESSAGES:
-			with open('log.txt', "a") as out:
+			log_dir = "logs"
+			os.makedirs(log_dir, exist_ok=True)
+			with open(os.path.join(log_dir, "log.txt"), "a") as out:
 				for i, label in enumerate(["COST 1", "COST 2", "COST 3", "COST 4", "COST 5"]):
 					out.write(label + " \n")
 					for key, value in self._costs[i].items():
