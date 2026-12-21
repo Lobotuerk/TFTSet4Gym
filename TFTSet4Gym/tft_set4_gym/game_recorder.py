@@ -15,6 +15,7 @@ class GameRecorder:
         self.env = env
         self.seed = None
         self.steps = []
+        self.agent_names = {}
 
     def reset(self, seed=None, options=None):
         self.seed = seed
@@ -42,6 +43,7 @@ class GameRecorder:
                 "num_agents": len(getattr(self.env, 'possible_agents', [])),
                 "num_steps": len(self.steps),
                 "actions_per_turn": self.env.actions_taken + 1 if hasattr(self.env, 'actions_taken') else 10,
+                "agent_names": getattr(self, "agent_names", {}),
             },
             "seed": self.seed,
             "steps": self.steps,

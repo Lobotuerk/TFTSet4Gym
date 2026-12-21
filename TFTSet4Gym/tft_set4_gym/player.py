@@ -108,6 +108,9 @@ class Player:
         self.opponent = None  # Other player, player object
         self.opponent_board = None  # Other player's board for combat, not sure if I will use this.
         self.chosen = False  # Does this player have a chosen unit already
+        self.last_combat_won = None
+        self.last_opponent_name = None
+        self.last_combat_damage = 0
         self.log = []
 
         # I need to comment how this works.

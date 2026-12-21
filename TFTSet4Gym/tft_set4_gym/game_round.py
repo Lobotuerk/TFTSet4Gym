@@ -122,6 +122,12 @@ class Game_Round:
                     players[match[0]].health -= damage
                     players[match[1]].loss_round(damage)
                     players[match[1]].health -= damage
+                    players[match[0]].last_combat_won = None
+                    players[match[0]].last_opponent_name = match[1]
+                    players[match[0]].last_combat_damage = damage
+                    players[match[1]].last_combat_won = None
+                    players[match[1]].last_opponent_name = match[0]
+                    players[match[1]].last_combat_damage = damage
                     for player in players.values():
                         if player != players[match[0]] and player != players[match[1]]:
                             if player:  # Not sure if there can be a dead player here.
@@ -135,12 +141,24 @@ class Game_Round:
                     players[match[0]].won_round(damage)
                     players[match[1]].loss_round(damage)
                     players[match[1]].health -= damage
+                    players[match[0]].last_combat_won = True
+                    players[match[0]].last_opponent_name = match[1]
+                    players[match[0]].last_combat_damage = 0
+                    players[match[1]].last_combat_won = False
+                    players[match[1]].last_opponent_name = match[0]
+                    players[match[1]].last_combat_damage = damage
 
                 # Red side won
                 if index_won == 2:
                     players[match[0]].loss_round(damage)
                     players[match[0]].health -= damage
                     players[match[1]].won_round(damage)
+                    players[match[0]].last_combat_won = False
+                    players[match[0]].last_opponent_name = match[1]
+                    players[match[0]].last_combat_damage = damage
+                    players[match[1]].last_combat_won = True
+                    players[match[1]].last_opponent_name = match[0]
+                    players[match[1]].last_combat_damage = 0
                 players[match[0]].combat = True
                 players[match[1]].combat = True
 

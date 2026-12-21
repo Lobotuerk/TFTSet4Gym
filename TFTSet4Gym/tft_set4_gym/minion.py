@@ -269,15 +269,24 @@ def minion_combat(player, enemy, round, others):
             if p != player:
                 p.spill_reward(int(damage / len(alive)))
         player.health -= damage
+        player.last_combat_won = None
+        player.last_opponent_name = "Minions (PvE)"
+        player.last_combat_damage = damage
     # player wins!
     if index_won == 1:
         loot = enemy.drop_loot(player.orb_history)
         for reward in loot:
             give_loot(player, reward)
+        player.last_combat_won = True
+        player.last_opponent_name = "Minions (PvE)"
+        player.last_combat_damage = 0
     # minions win! (yikes)
     if index_won == 2:
         player.loss_round(damage)
         player.health -= damage
+        player.last_combat_won = False
+        player.last_opponent_name = "Minions (PvE)"
+        player.last_combat_damage = damage
         if len(alive) > 0:
             for p in alive:
                 if p != player:
