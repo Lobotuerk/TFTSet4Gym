@@ -501,6 +501,48 @@ class Player:
         self.update_team_tiers()
         return True
 
+    def auto_equip_items(self, item_assignment=None) -> bool:
+        """AlphaStar Case B: One-shot item equipping using learned neural heatmap bipartite assignment."""
+        active_items = [i for i in range(len(self.item_bench)) if self.item_bench[i]]
+        if not active_items:
+            return False
+
+        active_champs = {}
+        for x in range(7):
+            for y in range(4):
+                idx = y * 7 + x
+                if self.board[x][y] and len(getattr(self.board[x][y], "items", [])) < 3:
+                    active_champs[idx] = ("board", x, y)
+        for i in range(len(self.bench)):
+            idx = 28 + i
+            if self.bench[i] and len(getattr(self.bench[i], "items", [])) < 3:
+                active_champs[idx] = ("bench", i, -1)
+
+        if not active_champs:
+            return False
+
+        if item_assignment:
+            for i_slot, c_slot in item_assignment:
+                if i_slot in active_items and c_slot in active_champs and self.item_bench[i_slot]:
+                    loc_type, cx, cy = active_champs[c_slot]
+                    if loc_type == "board":
+                        self.move_item_to_board(i_slot, cx, cy)
+                    else:
+                        self.move_item_to_bench(i_slot, cx)
+
+        for i_slot in range(len(self.item_bench)):
+            if self.item_bench[i_slot]:
+                for c_slot, (loc_type, cx, cy) in active_champs.items():
+                    champ = self.board[cx][cy] if loc_type == "board" else self.bench[cx]
+                    if champ and len(getattr(champ, "items", [])) < 3:
+                        if loc_type == "board":
+                            self.move_item_to_board(i_slot, cx, cy)
+                        else:
+                            self.move_item_to_bench(i_slot, cx)
+                        break
+
+        return True
+
     """
     Description - Method used to optimize code by only calling generate vector on the vector needed
     Inputs      -

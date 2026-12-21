@@ -159,15 +159,38 @@ class Step_Function:
                                 player.move_board_to_bench(x1, y1)
                         # game_observations[key].generate_game_comps_vector()
             elif action_selector == 6:
-                # Place item on champ
-                item_selector = param1 % 10
-                move_loc = param2
-                if move_loc >= 28:
-                    move_loc -= 28
-                    player.move_item_to_bench(item_selector, move_loc)
+                target_1 = param1
+                target_2 = param2
+                # AlphaStar Case B: target_1 == 0 and target_2 == 0 triggers one-shot item heatmap equipping
+                if target_1 == 0 and target_2 == 0:
+                    item_assignment = None
+                    model = getattr(player, "model", None)
+                    if model is None:
+                        agent = getattr(player, "agent", None)
+                        model = getattr(agent, "model", None)
+                    if model is not None and hasattr(model, "predict_item_assignment"):
+                        hs = getattr(player, "last_hidden_state", None)
+                        if hs is not None:
+                            active_items = [i for i in range(len(player.item_bench)) if player.item_bench[i]]
+                            active_champs = [
+                                idx for idx in range(28) if player.board[idx % 7][idx // 7]
+                            ] + [
+                                28 + i for i in range(len(player.bench)) if player.bench[i]
+                            ]
+                            item_assignment = model.predict_item_assignment(
+                                hs, active_items, active_champs
+                            )
+                    player.auto_equip_items(item_assignment)
                 else:
-                    x, y = self.dcord_to_2dcord(move_loc)
-                    player.move_item_to_board(item_selector, x, y)
+                    # Atomic manual equip for UI clicks and external agents
+                    item_selector = param1 % 10
+                    move_loc = param2
+                    if move_loc >= 28:
+                        move_loc -= 28
+                        player.move_item_to_bench(item_selector, move_loc)
+                    else:
+                        x, y = self.dcord_to_2dcord(move_loc)
+                        player.move_item_to_board(item_selector, x, y)
             elif action_selector == 3:
                 # Sell Champ
                 target_1 = param1
