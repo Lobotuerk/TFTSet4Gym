@@ -172,29 +172,31 @@ class Step_Function:
                   player class. Also updates the observation.
     '''
     def batch_shop(self, shop_action, player, game_observation, player_id):
-        if shop_action > 58:
-            shop_action = int(np.floor(np.random.rand(1, 1) * 59))
-
-        # name = list(COST.items())[shop_action+1][0]
-        champ_index = np.where(player.shop_elems == shop_action)
-        # print(player_id, player.player_num, " Champ Index ", champ_index, shop_action," in shop ", self.shops[player_id], " elems ", player.shop_elems)
-
-        if len(champ_index[0]) == 0:
-            # player.reward += player.mistake_reward
-            # print("Champ not found, bug in mask ", player.shop_elems ," vs ", shop_action)
-            return
-        champ_index = champ_index[0][0]
-        if self.shops[player_id][champ_index].endswith("_c"):
-            c_shop = self.shops[player_id][champ_index].split('_')
-            a_champion = champion.champion(c_shop[0], chosen=c_shop[1], itemlist=[])
+        # Direct slot index targeting (0..4, modern contract aligned with action mask)
+        if 0 <= shop_action < 5 and self.shops[player_id][shop_action] != " ":
+            champ_index = int(shop_action)
         else:
-            a_champion = champion.champion(self.shops[player_id][champ_index])
+            # Fallback for legacy champion ID lookup
+            if shop_action > 58:
+                shop_action = int(np.floor(np.random.rand(1, 1) * 59))
+            indices = np.where(player.shop_elems == shop_action)[0]
+            if len(indices) == 0:
+                return
+            champ_index = indices[0]
+
+        shop_str = self.shops[player_id][champ_index]
+        if not shop_str or shop_str == " ":
+            return
+
+        if shop_str.endswith("_c"):
+            c_shop = shop_str.split('_')
+            chosen_trait = c_shop[1] if len(c_shop) >= 3 else c_shop[0]
+            a_champion = champion.champion(c_shop[0], chosen=chosen_trait, itemlist=[])
+        else:
+            a_champion = champion.champion(shop_str)
+
         success = player.buy_champion(a_champion)
         if success:
             self.shops[player_id][champ_index] = " "
             player.shop = self.shops[player_id]
             self._update_shop_elems(player)
-        else:
-            # I get that this does nothing, but it tells whoever writes in this method next that there should be
-            # Nothing that follows this line.
-            return
