@@ -160,8 +160,13 @@ class Step_Function:
                 else:
                     player.sell_from_bench(target_1 - 28)
             elif action_selector == 5:
-                # Buy EXP
-                player.buy_exp()
+                # Buy EXP (param1 == 1: macro level to next level; param1 == 2: macro level above 50g interest; else: atomic 4g)
+                if param1 == 1:
+                    player.buy_exp_to_next_level()
+                elif param1 == 2:
+                    player.buy_exp_above_interest(threshold=50)
+                else:
+                    player.buy_exp()
             elif action_selector == 4:
                 # Refresh shop
                 if player.refresh():

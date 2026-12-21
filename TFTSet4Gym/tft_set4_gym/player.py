@@ -403,6 +403,36 @@ class Player:
         self.level_up()
         return True
 
+    def buy_exp_to_next_level(self) -> bool:
+        """Macro action: Buys as much EXP as needed (or affordable) to reach next level in 1 step."""
+        if self.gold < self.exp_cost or self.level >= self.max_level:
+            return False
+        needed_exp = max(0, self.level_costs[self.level] - self.exp)
+        times_needed = (needed_exp + 3) // 4
+        affordable_times = self.gold // 4
+        to_buy = min(times_needed, affordable_times)
+        if to_buy <= 0:
+            return False
+        cost = to_buy * 4
+        self.gold -= cost
+        self.exp += cost
+        self.level_up()
+        return True
+
+    def buy_exp_above_interest(self, threshold: int = 50) -> bool:
+        """Macro action: Spends excess gold above interest threshold (50g) on EXP in 1 step."""
+        if self.level >= self.max_level or self.gold < threshold + 4:
+            return False
+        excess_gold = self.gold - threshold
+        to_buy = excess_gold // 4
+        if to_buy <= 0:
+            return False
+        cost = to_buy * 4
+        self.gold -= cost
+        self.exp += cost
+        self.level_up()
+        return True
+
     """
     Description - Method used to optimize code by only calling generate vector on the vector needed
     Inputs      -
