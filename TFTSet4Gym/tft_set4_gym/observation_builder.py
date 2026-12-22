@@ -12,25 +12,24 @@ from .stats import COST
 from .item_stats import item_builds, uncraftable_items, basic_items
 from .origin_class_stats import tiers as trait_tiers
 
-# Trait and origin lists in the order used by the schema
-TRAIT_LIST = [
-    'cultist', 'divine', 'dusk', 'elderwood', 'enlightened',
-    'exile', 'ninja', 'spirit', 'the_boss', 'warlord',
-    'adept', 'assassin', 'brawler', 'dazzler', 'duelist',
-    'emperor', 'hunter', 'keeper', 'mage', 'mystic',
+# Complete, unified list of all 26 Set 4 traits (Classes & Origins)
+SET4_TRAIT_LIST = [
+    'adept', 'assassin', 'brawler', 'cultist', 'dazzler',
+    'divine', 'duelist', 'dusk', 'elderwood', 'emperor',
+    'enlightened', 'exile', 'fortune', 'hunter', 'keeper',
+    'mage', 'moonlight', 'mystic', 'ninja', 'shade',
+    'sharpshooter', 'spirit', 'the_boss', 'tormented', 'vanguard', 'warlord'
 ]
-
-ORIGIN_LIST = [
-    'shade', 'sharpshooter', 'vanguard', 'fortune', 'moonlight',
-    'tormented', 'cultist', 'divine', 'dusk', 'elderwood',
-]
+SET4_TRAIT_INDEX = {name: i for i, name in enumerate(SET4_TRAIT_LIST)}
+TRAIT_LIST = SET4_TRAIT_LIST
+ORIGIN_LIST = SET4_TRAIT_LIST
+TRAIT_INDEX = SET4_TRAIT_INDEX
+ORIGIN_INDEX = SET4_TRAIT_INDEX
 
 # Pre-computed index lookup dictionaries for O(1) access
 COST_INDEX = {name: i - 1 for i, name in enumerate(COST.keys())}
 ITEM_BUILDS_INDEX = {name: i + len(uncraftable_items) for i, name in enumerate(item_builds.keys())}
 UNCRAFTABLE_INDEX = {name: i for i, name in enumerate(uncraftable_items)}
-TRAIT_INDEX = {name: i for i, name in enumerate(TRAIT_LIST)}
-ORIGIN_INDEX = {name: i for i, name in enumerate(ORIGIN_LIST)}
 
 
 def _get_item_index(item_name: str) -> int:
@@ -43,13 +42,13 @@ def _get_item_index(item_name: str) -> int:
 
 
 def _get_trait_index(trait_name: str) -> int:
-    """Get the embedding index for a trait name using O(1) dict lookup."""
-    return TRAIT_INDEX.get(trait_name, 0)
+    """Get the embedding index for any Set 4 trait name using O(1) dict lookup."""
+    return SET4_TRAIT_INDEX.get(trait_name, 0)
 
 
 def _get_origin_index(origin_name: str) -> int:
-    """Get the embedding index for an origin name using O(1) dict lookup."""
-    return ORIGIN_INDEX.get(origin_name, 0)
+    """Get the embedding index for any Set 4 origin/trait name using O(1) dict lookup."""
+    return SET4_TRAIT_INDEX.get(origin_name, 0)
 
 
 class ObservationBuilder:
@@ -111,13 +110,13 @@ class ObservationBuilder:
                 offset = 32 + (i * 24)
                 slot[offset:offset+24] = item_idx
 
-        # Trait embedding: indices 104:112
+        # Trait 1 embedding: indices 104:112
         traits = getattr(champ, 'origin', [])
-        if traits:
+        if len(traits) > 0:
             trait_idx = _get_trait_index(traits[0])
             slot[104:112] = trait_idx
 
-        # Origin embedding: indices 112:120
+        # Trait 2 embedding: indices 112:120
         if len(traits) > 1:
             origin_idx = _get_origin_index(traits[1])
             slot[112:120] = origin_idx
@@ -125,8 +124,14 @@ class ObservationBuilder:
         # Star level: index 120
         slot[120] = float(getattr(champ, 'stars', 1))
 
-        # Chosen flag: index 121
-        slot[121] = 1.0 if getattr(champ, 'chosen', False) else 0.0
+        # Chosen trait index: index 121 (0 = not chosen, 1..26 = chosen for that specific trait!)
+        chosen = getattr(champ, 'chosen', False)
+        if chosen and isinstance(chosen, str) and chosen in SET4_TRAIT_INDEX:
+            slot[121] = float(SET4_TRAIT_INDEX[chosen] + 1)
+        elif chosen:
+            slot[121] = 1.0
+        else:
+            slot[121] = 0.0
 
         return slot
 
@@ -201,19 +206,20 @@ class ObservationBuilder:
                 continue
 
             chosen = False
+            chosen_trait_code = 0.0
             if champ_name.endswith("_c"):
                 chosen = True
                 parts = champ_name.split('_')
-                if len(parts) >= 3 and parts[-1] == 'c':
-                    champ_name = parts[0]
-                else:
-                    champ_name = champ_name[:-2]
+                chosen_trait = parts[1] if len(parts) >= 3 else parts[0]
+                trait_num = SET4_TRAIT_INDEX.get(chosen_trait, 0) + 1
+                champ_name = parts[0]
+                chosen_trait_code = float(trait_num)
 
             champ_idx = COST_INDEX.get(champ_name, -1)
             if 0 <= champ_idx < 58:
                 shop[i, 0:32] = champ_idx
             if chosen:
-                chosen_idx = float(i + 1)
+                chosen_idx = float((i + 1) + (chosen_trait_code / 100.0))
 
         return shop, chosen_idx
 
@@ -228,7 +234,7 @@ class ObservationBuilder:
             team_tiers = getattr(player, 'team_tiers', {})
             team_composition = getattr(player, 'team_composition', {})
 
-            for i, trait_name in enumerate(TRAIT_LIST):
+            for i, trait_name in enumerate(TRAIT_LIST[:20]):
                 tier = team_tiers.get(trait_name, 0)
                 if tier > 0 and trait_name in trait_tiers:
                     max_tier = len(trait_tiers[trait_name])
@@ -253,7 +259,7 @@ class ObservationBuilder:
         try:
             team_tiers = getattr(player, 'team_tiers', {})
 
-            for i, origin_name in enumerate(ORIGIN_LIST):
+            for i, origin_name in enumerate(ORIGIN_LIST[:10]):
                 tier = team_tiers.get(origin_name, 0)
                 if tier > 0 and origin_name in trait_tiers:
                     max_tier = len(trait_tiers[origin_name])
