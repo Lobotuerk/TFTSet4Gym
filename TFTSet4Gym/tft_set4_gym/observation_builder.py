@@ -471,14 +471,26 @@ class ObservationBuilder:
 
         has_any_unit = bool(np.any(board_occupied)) or bool(np.any(bench_occupied))
 
+        gold = getattr(player, 'gold', 0)
+        refresh_cost = getattr(player, 'refresh_cost', 2)
+        exp_cost = getattr(player, 'exp_cost', 4)
+        level = getattr(player, 'level', 1)
+        max_level = getattr(player, 'max_level', 9)
+        is_bench_full = player.bench_full() if hasattr(player, 'bench_full') else False
+
         has_shop_champs = False
         shop_available = np.zeros(5, dtype=bool)
         try:
             shop = getattr(player, 'shop', [])
             for i in range(min(len(shop), 5)):
                 if shop[i] and shop[i] != " ":
-                    shop_available[i] = True
-                    has_shop_champs = True
+                    base_name = shop[i].split('_')[0]
+                    cost = COST.get(base_name, 1)
+                    if shop[i].endswith('_c'):
+                        cost *= 3
+                    if not is_bench_full and gold >= cost:
+                        shop_available[i] = True
+                        has_shop_champs = True
         except Exception:
             pass
 
@@ -491,12 +503,6 @@ class ObservationBuilder:
                     has_items = True
         except Exception:
             pass
-
-        gold = getattr(player, 'gold', 0)
-        refresh_cost = getattr(player, 'refresh_cost', 2)
-        exp_cost = getattr(player, 'exp_cost', 4)
-        level = getattr(player, 'level', 1)
-        max_level = getattr(player, 'max_level', 9)
 
         # Action type mask (7 bits, indices 0-6)
         action_mask[0] = 1  # Pass - always valid
