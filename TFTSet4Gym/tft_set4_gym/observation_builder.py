@@ -517,7 +517,7 @@ class ObservationBuilder:
         action_mask[3] = 1 if has_any_unit else 0  # Sell
         action_mask[4] = 1 if gold >= refresh_cost else 0  # Reroll
         action_mask[5] = 1 if (gold >= exp_cost and level < max_level) else 0  # Level
-        action_mask[6] = 1 if has_items else 0  # Item placement
+        action_mask[6] = 1 if (has_items and has_any_unit) else 0  # Item placement
 
         # Param1 mask (37 bits, indices 7-43)
         # Board positions (0-27): occupied by a champion
