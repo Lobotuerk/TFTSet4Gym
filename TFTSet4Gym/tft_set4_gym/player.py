@@ -1375,13 +1375,19 @@ class Player:
         if s_champion.chosen:
             self.chosen = False
         if s_champion.x != -1 and s_champion.y != -1:
-            if self.board[s_champion.x][s_champion.y].name == 'azir':
-                    coords = self.board[s_champion.x][s_champion.y].sandguard_overlord_coordinates
-                    self.board[s_champion.x][s_champion.y].overlord = False
-                    for coord in coords:
-                        self.board[coord[0]][coord[1]] = None
-            if COST[self.board[s_champion.x][s_champion.y].name] != 0:
-                self.champ_elements[list(COST.keys()).index(self.board[s_champion.x][s_champion.y].name) - 1] -= 1
+            curr_champ = self.board[s_champion.x][s_champion.y]
+            if curr_champ is not None:
+                if getattr(curr_champ, 'name', '') == 'azir':
+                    coords = getattr(curr_champ, 'sandguard_overlord_coordinates', None)
+                    curr_champ.overlord = False
+                    if coords:
+                        for coord in coords:
+                            if 0 <= coord[0] < 7 and 0 <= coord[1] < 4:
+                                self.board[coord[0]][coord[1]] = None
+                if COST.get(getattr(curr_champ, 'name', ''), 0) != 0:
+                    champ_k = list(COST.keys())
+                    if curr_champ.name in champ_k:
+                        self.champ_elements[champ_k.index(curr_champ.name) - 1] -= 1
             self.board[s_champion.x][s_champion.y] = None
         if field:
             self.num_units_in_play -= 1
