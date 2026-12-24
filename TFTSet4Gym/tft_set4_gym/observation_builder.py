@@ -155,7 +155,7 @@ class ObservationBuilder:
         try:
             for x in range(7):
                 for y in range(4):
-                    slot_idx = x * 4 + y
+                    slot_idx = y * 7 + x
                     champ = player.board[x][y]
                     board[slot_idx] = self._build_per_champion_slot(champ)
         except Exception as e:
@@ -318,7 +318,7 @@ class ObservationBuilder:
                 try:
                     for x in range(7):
                         for y in range(4):
-                            slot_idx = x * 4 + y
+                            slot_idx = y * 7 + x
                             champ = other_player.board[x][y]
                             opp_board[slot_idx] = self._build_per_champion_slot(champ)
                 except Exception:
@@ -461,7 +461,7 @@ class ObservationBuilder:
         try:
             for x in range(7):
                 for y in range(4):
-                    idx = x * 4 + y
+                    idx = y * 7 + x
                     if player.board[x][y]:
                         board_occupied[idx] = True
         except Exception:
