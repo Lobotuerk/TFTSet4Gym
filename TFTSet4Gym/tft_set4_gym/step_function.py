@@ -122,9 +122,9 @@ class Step_Function:
                 # Macro action: target_1 == 0 and target_2 == 0 triggers AlphaStar Case B learnable spatial heatmap positioning
                 if target_1 == 0 and target_2 == 0:
                     spatial_assignment = None
+                    agent = getattr(player, "agent", None)
                     model = getattr(player, "model", None)
-                    if model is None:
-                        agent = getattr(player, "agent", None)
+                    if model is None and agent is not None:
                         model = getattr(agent, "model", None)
                     if model is not None and hasattr(model, "predict_spatial_assignment"):
                         hs = getattr(player, "last_hidden_state", None)
@@ -134,8 +134,9 @@ class Step_Function:
                             ] + [
                                 28 + i for i in range(len(player.bench)) if player.bench[i]
                             ]
+                            noise_temp = 0.8 if getattr(agent, "training", False) else 0.0
                             spatial_assignment = model.predict_spatial_assignment(
-                                hs, active_slots, player.max_units
+                                hs, active_slots, player.max_units, noise_temperature=noise_temp
                             )
                     player.auto_position_board(spatial_assignment)
                 else:
@@ -164,9 +165,9 @@ class Step_Function:
                 # AlphaStar Case B: target_1 == 0 and target_2 == 0 triggers one-shot item heatmap equipping
                 if target_1 == 0 and target_2 == 0:
                     item_assignment = None
+                    agent = getattr(player, "agent", None)
                     model = getattr(player, "model", None)
-                    if model is None:
-                        agent = getattr(player, "agent", None)
+                    if model is None and agent is not None:
                         model = getattr(agent, "model", None)
                     if model is not None and hasattr(model, "predict_item_assignment"):
                         hs = getattr(player, "last_hidden_state", None)
@@ -177,8 +178,9 @@ class Step_Function:
                             ] + [
                                 28 + i for i in range(len(player.bench)) if player.bench[i]
                             ]
+                            noise_temp = 0.8 if getattr(agent, "training", False) else 0.0
                             item_assignment = model.predict_item_assignment(
-                                hs, active_items, active_champs
+                                hs, active_items, active_champs, noise_temperature=noise_temp
                             )
                     player.auto_equip_items(item_assignment)
                 else:
