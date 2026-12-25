@@ -270,6 +270,14 @@ class TFT_Simulator(ParallelEnv):
         # If we have reached the end of the turn for all agents
         if self.actions_taken >= config.ACTIONS_PER_TURN:
             self.actions_taken = 0
+
+            # Auto-deploy bench units if board has open capacity before combat starts
+            for agent_id in self.agents:
+                p_obj = self.PLAYERS.get(agent_id)
+                if p_obj and p_obj.health > 0:
+                    if p_obj.num_units_in_play < p_obj.max_units and any(p_obj.bench):
+                        p_obj.auto_position_board()
+
             turn_start = time.perf_counter()
             self.game_round.play_game_round()
             self.runtime_stats.record_turn(time.perf_counter() - turn_start)
