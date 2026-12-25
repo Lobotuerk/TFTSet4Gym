@@ -469,17 +469,27 @@ class Player:
                         champ.y = ty
                         deployed.add(u_slot)
 
-        # 3. Handle remaining units: deploy up to max_units if open slots remain
+        # 3. Handle remaining units: deploy up to max_units using tactical frontline/backline heuristics
         remaining_slots = [s for s in slot_units if s not in deployed]
         remaining_slots.sort(key=lambda s: (getattr(slot_units[s], "stars", 1), getattr(slot_units[s], "cost", 1)), reverse=True)
+
+        assassins_shades = {'akali', 'diana', 'katarina', 'pyke', 'talon', 'evelynn', 'kayn', 'zed'}
 
         for s in remaining_slots:
             if len(deployed) >= self.max_units:
                 break
             champ = slot_units[s]
+            name = getattr(champ, 'name', '').lower()
+            rng = getattr(champ, 'range', 1)
+            is_front = (rng <= 2) and (name not in assassins_shades)
+
+            # Tanks/bruisers take front rows (0 then 1), ranged carries take back rows (3 then 2)
+            row_order = [0, 1, 2, 3] if is_front else [3, 2, 1, 0]
+            col_order = [3, 2, 4, 1, 5, 0, 6] if is_front else [0, 6, 1, 5, 2, 4, 3]
+
             placed = False
-            for y in range(4):
-                for x in range(7):
+            for y in row_order:
+                for x in col_order:
                     if self.board[x][y] is None:
                         self.board[x][y] = champ
                         champ.x = x
