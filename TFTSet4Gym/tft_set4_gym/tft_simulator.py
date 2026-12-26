@@ -209,6 +209,8 @@ class TFT_Simulator(ParallelEnv):
 
         for agent in self.agents:
             self.PLAYERS[agent].turns_for_combat = config.ACTIONS_PER_TURN
+            self.PLAYERS[agent].moved_this_turn = False
+            self.PLAYERS[agent].itemed_this_turn = False
 
         self.observations = {agent: self.game_observations[agent].observation(
             agent, self.PLAYERS[agent]) for agent in self.agents}
@@ -277,6 +279,8 @@ class TFT_Simulator(ParallelEnv):
                 if p_obj and p_obj.health > 0:
                     if p_obj.num_units_in_play < p_obj.max_units and any(p_obj.bench):
                         p_obj.auto_position_board()
+                    p_obj.moved_this_turn = False
+                    p_obj.itemed_this_turn = False
 
             turn_start = time.perf_counter()
             self.game_round.play_game_round()

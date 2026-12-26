@@ -121,6 +121,7 @@ class Step_Function:
                 target_2 = param2
                 # Macro action: target_1 == 0 and target_2 == 0 triggers AlphaStar Case B learnable spatial heatmap positioning
                 if target_1 == 0 and target_2 == 0:
+                    player.moved_this_turn = True
                     spatial_assignment = None
                     try:
                         if len(action) > 3:
@@ -153,6 +154,7 @@ class Step_Function:
                 target_2 = param2
                 # AlphaStar Case B: target_1 == 0 and target_2 == 0 triggers one-shot item heatmap equipping
                 if target_1 == 0 and target_2 == 0:
+                    player.itemed_this_turn = True
                     item_assignment = None
                     try:
                         if len(action) > 3:
