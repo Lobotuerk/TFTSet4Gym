@@ -5,12 +5,13 @@ Implements the embedding-based observation system per TFT-182 spec.
 """
 
 from typing import Dict, Any, Optional, List
+import collections
 import numpy as np
 from .observation_schema import get_observation_schema, OBSERVATION_REGISTRY
 from . import config
 from .stats import COST
 from .item_stats import item_builds, uncraftable_items, basic_items
-from .origin_class_stats import tiers as trait_tiers
+from .origin_class_stats import tiers as trait_tiers, origin_class
 
 # Complete, unified list of all 26 Set 4 traits (Classes & Origins)
 SET4_TRAIT_LIST = [
@@ -194,30 +195,88 @@ class ObservationBuilder:
     def _build_shop(self, player: Any) -> tuple:
         """Build the shop field: (5, 32) + (1,) chosen index.
 
-        Shop champion embeddings are derived directly from player.shop.
+        Each shop slot encodes rich explicit features:
+          slot[0]: champion index (0..57)
+          slot[1]: gold cost (1..5, or 3x if chosen)
+          slot[2]: affordability flag (1.0 if gold >= cost and not is_bench_full else 0.0)
+          slot[3]: is_chosen flag (1.0 if chosen else 0.0)
+          slot[4]: chosen_trait_code (1..26)
+          slot[5]: current owned copies on board and bench (0.0, 1.0=pair, 2.0=upgrade trigger)
+          slot[6]: count of shared active traits with living board units
+          slot[7..31]: multi-hot trait encoding of this champion's traits
         """
         shop = np.zeros((5, 32), dtype=np.float64)
         chosen_idx = 0.0
 
+        living_champs = collections.defaultdict(int)
+        try:
+            for x in range(7):
+                for y in range(4):
+                    if player.board[x][y]:
+                        living_champs[player.board[x][y].name.lower()] += 1
+            for b in player.bench:
+                if b:
+                    living_champs[b.name.lower()] += 1
+        except Exception:
+            pass
+
+        active_traits = set()
+        try:
+            for t, count in getattr(player, 'team_traits', {}).items():
+                if count > 0:
+                    active_traits.add(t)
+        except Exception:
+            pass
+
+        gold = float(getattr(player, 'gold', 0))
+        is_bench_full = player.bench_full() if hasattr(player, 'bench_full') else False
+
         shop_items = getattr(player, 'shop', [])
         for i in range(min(len(shop_items), 5)):
-            champ_name = shop_items[i]
-            if champ_name == " ":
+            champ_str = shop_items[i]
+            if not champ_str or champ_str == " ":
                 continue
 
             chosen = False
             chosen_trait_code = 0.0
-            if champ_name.endswith("_c"):
+            raw_name = champ_str
+            if champ_str.endswith("_c"):
                 chosen = True
-                parts = champ_name.split('_')
+                parts = champ_str.split('_')
                 chosen_trait = parts[1] if len(parts) >= 3 else parts[0]
                 trait_num = SET4_TRAIT_INDEX.get(chosen_trait, 0) + 1
-                champ_name = parts[0]
+                raw_name = parts[0]
                 chosen_trait_code = float(trait_num)
 
+            champ_name = raw_name.lower()
             champ_idx = COST_INDEX.get(champ_name, -1)
             if 0 <= champ_idx < 58:
-                shop[i, 0:32] = champ_idx
+                cost = float(COST.get(champ_name, 1))
+                if chosen:
+                    cost *= 3.0
+                affordable = 1.0 if (not is_bench_full and gold >= cost) else 0.0
+                copies = float(living_champs.get(champ_name, 0))
+
+                champ_traits = origin_class.get(champ_name, [])
+                shared_cnt = float(sum(1 for t in champ_traits if t in active_traits))
+
+                shop[i, 0] = float(champ_idx)
+                shop[i, 1] = cost
+                shop[i, 2] = affordable
+                shop[i, 3] = 1.0 if chosen else 0.0
+                shop[i, 4] = chosen_trait_code
+                shop[i, 5] = copies
+                shop[i, 6] = shared_cnt
+
+                for t in champ_traits:
+                    t_idx = SET4_TRAIT_INDEX.get(t, -1)
+                    if 0 <= t_idx < 25:
+                        shop[i, 7 + t_idx] = 1.0
+                if chosen and chosen_trait_code > 0:
+                    t_idx = int(chosen_trait_code) - 1
+                    if 0 <= t_idx < 25:
+                        shop[i, 7 + t_idx] = 2.0
+
             if chosen:
                 chosen_idx = float((i + 1) + (chosen_trait_code / 100.0))
 
