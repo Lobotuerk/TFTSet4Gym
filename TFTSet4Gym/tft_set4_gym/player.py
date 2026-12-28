@@ -865,7 +865,7 @@ class Player:
                 if self.board[x][y] and not self.board[x][y].target_dummy:
                     # Dealing with edge case of azir
                     if self.board[x][y].name == 'azir':
-                        coords = self.board[x][y].sandguard_overlord_coordinates
+                        coords = getattr(self.board[x][y], 'sandguard_overlord_coordinates', [])
                         self.board[x][y].overlord = False
                         for coord in coords:
                             self.board[coord[0]][coord[1]] = None
